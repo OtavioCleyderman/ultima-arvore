@@ -1,15 +1,15 @@
 import './style.css';
-import { SPECIES, THREATS, MESSAGES } from './data.js';
-import { ACTIONS, createGame, act, resist, step, age } from './game.js';
-import { createScene } from './scene.js';
+import { SPECIES, CAUSES, CLOSINGS } from './data.js';
+import { createStory, textFor } from './story.js';
+import { createScene, STRIKE } from './scene.js';
+import { initSound, toggleMute, chirp, strike, impact } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 const scene = createScene($('scene'));
 
 let species = SPECIES[0];
 let place = species.places[0];
-let game = null;
-let ended = false;
+let run = null; // o dia em andamento
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -44,80 +44,88 @@ function renderMenu() {
       }, el('strong', { textContent: p.name }), el('span', { textContent: p.desc })),
     ),
   );
-  scene.plant(species.shape, place);
+  scene.reset(species.shape, place);
 }
 
-const actionButtons = Object.entries(ACTIONS).map(([id, a]) => {
-  const button = el('button', { onclick: () => act(game, id) }, `${a.icon} ${a.label}`);
-  $('actions').append(button);
-  return [id, button];
-});
-
 function start() {
-  game = createGame(place);
-  ended = false;
-  scene.plant(species.shape, place);
+  initSound();
+  const story = createStory(species, place);
+  run = { story, time: 0, next: 0, striking: false, hit: false, ending: false };
+  scene.reset(species.shape, place);
+  $('where').textContent = `${species.name} · ${place.name}`;
+  $('caption').textContent = 'Um dia comum.';
   show('hud');
 }
 
+// Frases do final, reveladas uma a uma.
 function finish() {
-  ended = true;
-  const years = age(game);
-  $('cause').textContent = `${THREATS[game.cause].icon} ${THREATS[game.cause].cause}.`;
-  $('result').textContent = `Seu ${species.name} resistiu ${years} ${years === 1 ? 'ano' : 'anos'}, venceu ${game.repelled} ${game.repelled === 1 ? 'ataque' : 'ataques'} e espalhou ${game.seeds} ${game.seeds === 1 ? 'semente' : 'sementes'}.`;
-  $('message').textContent = MESSAGES[Math.floor(Math.random() * MESSAGES.length)];
-  // Espera a árvore cair antes de cobrir a tela.
-  setTimeout(() => show('end'), 1600);
+  const { cause, years } = run.story;
+  const lines = [
+    el('h2', { textContent: CAUSES[cause].title }),
+    el('p', { textContent: `${years} anos de vida. Segundos para morrer.` }),
+    el('p', { className: 'big', textContent: 'Ela não gritou. Não correu. Não pôde se defender.' }),
+    el('blockquote', { textContent: CAUSES[cause].message.replace('{anos}', years) }),
+    el('p', { textContent: CLOSINGS[Math.floor(Math.random() * CLOSINGS.length)] }),
+    el('p', { className: 'call', textContent: 'Plante. Cuide. Proteja.' }),
+    el('p', { className: 'small', textContent: 'Viu desmatamento ou queimada? Denuncie ao Ibama: 0800 061 8080. Fogo agora? Bombeiros: 193.' }),
+    el('button', { className: 'primary', textContent: 'Viver outro dia', onclick: backToMenu }),
+  ];
+  lines.forEach((line, i) => (line.style.animationDelay = `${0.4 + i * 1.3}s`));
+  $('ending').replaceChildren(...lines);
+  show('end');
 }
 
-function updateHud() {
-  $('years').textContent = age(game);
-  $('seeds').textContent = game.seeds;
-  $('health').value = game.health;
-  $('water').value = game.water;
-  $('heat').hidden = game.heatLeft <= 0;
-  for (const [id, button] of actionButtons) button.disabled = game.cooldowns[id] > 0 || game.cause !== null;
+function backToMenu() {
+  run = null;
+  renderMenu();
+  show('menu');
+}
 
-  const t = game.cause ? null : game.threat;
-  $('threat').hidden = !t;
-  if (!t) return;
-  $('warning').textContent = `${THREATS[t.type].icon} ${THREATS[t.type].warning}`;
-  $('countdown').textContent = `${Math.ceil(t.left)}s`;
-  $('resistance').value = t.unstoppable ? Math.min(0.9, t.taps / (t.taps + 20)) : t.taps / t.needed;
-  $('hopeless').hidden = !(t.unstoppable && t.left < 2.5);
+function tick(dt) {
+  const { story } = run;
+  run.time += dt;
+
+  while (run.next < story.events.length && story.events[run.next].time <= run.time) {
+    const event = story.events[run.next++];
+    scene.spawn(event);
+    $('caption').textContent = textFor(event.kind);
+    if (event.kind === 'passaros' || event.kind === 'gralha') chirp();
+  }
+  if (!run.striking && run.time >= story.deathAt - STRIKE) {
+    run.striking = true;
+    $('caption').textContent = '';
+    scene.startDeath(story.cause);
+    strike(story.cause);
+  }
+  if (!run.hit && run.time >= story.deathAt) {
+    run.hit = true;
+    impact();
+    $('flash').classList.remove('on');
+    void $('flash').offsetWidth; // reinicia a animação
+    $('flash').classList.add('on');
+  }
+  // Deixa a morte acontecer, faz um silêncio e só então mostra a mensagem.
+  if (!run.ending && run.time >= story.deathAt + 5) {
+    run.ending = true;
+    finish();
+  }
+  // O relógio marca das 6h até perto das 18h.
+  const day = Math.min(1, run.time / 60);
+  const minutes = 360 + Math.floor((Math.min(run.time, story.deathAt) / 60) * 720);
+  $('clock').textContent = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+  return day;
 }
 
 $('start').onclick = start;
-$('again').onclick = () => {
-  game = null;
-  renderMenu();
-  show('menu');
-};
-$('resist').onclick = () => resist(game);
+$('mute').onclick = () => ($('mute').textContent = toggleMute() ? '🔇' : '🔊');
 
 let last = performance.now();
-let threatType = null;
 function loop(now) {
-  // Limita o passo para a aba em segundo plano não matar a árvore de uma vez.
+  // Limita o passo: a aba em segundo plano não pula o dia inteiro.
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
-  let progress = 0;
-  if (game) {
-    step(game, dt);
-    if (game.threat) {
-      threatType = game.threat.type;
-      progress = 1 - game.threat.left / 5;
-    } else if (!game.cause) {
-      threatType = null;
-    }
-    if (game.cause && !ended) finish();
-    updateHud();
-  } else {
-    threatType = null;
-  }
-  const dead = Boolean(game?.cause);
-  scene.setThreat(threatType === 'seca' ? null : threatType);
-  scene.render(now / 1000, { progress: dead ? 1 : progress, dead, dt });
+  const day = run ? tick(dt) : 0.25;
+  scene.render(now / 1000, dt, day);
   requestAnimationFrame(loop);
 }
 

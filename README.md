@@ -1,19 +1,22 @@
 # Última Árvore
 
-Jogo de navegador: escolha uma árvore e um lugar, e sobreviva o máximo que conseguir.
-No fim, alguém sempre derruba. A mensagem fica.
+Jogo de navegador: escolha uma árvore e um lugar, e assista a um dia comum.
+Pessoas e bichos passam. De repente ela morre, e o jogador não pode fazer nada:
+quem protege uma árvore somos nós.
 
 ## Rodar
 
 ```bash
 npm install
 npm run dev     # abre em http://localhost:5173
-npm test        # regras do jogo
+npm test        # sorteio do dia
 npm run build   # gera o site em dist/
 ```
 
 ## Onde mexer
 
-- `src/data.js`: árvores, locais, ameaças e mensagens finais.
-- `src/game.js`: regras.
-- `src/scene.js`: desenho 3D (Three.js).
+- `src/data.js`: árvores, locais, causas e mensagens finais.
+- `src/story.js`: quem passa, quando e como a árvore morre.
+- `src/actors.js`: bichos, pessoas, máquinas e cenário.
+- `src/scene.js`: árvores, movimento e animações de morte (Three.js).
+- `src/sound.js`: efeitos sonoros.

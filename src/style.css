@@ -13,20 +13,24 @@ button:disabled { opacity: .45; cursor: default; }
 .card[aria-pressed="true"] { border-color: #ffd21f; }
 .card em, .card span { font-size: .85rem; opacity: .8; }
 .primary { width: 100%; background: #ffd21f; color: #16241a; font-weight: 700; }
-#end { display: flex; flex-direction: column; justify-content: center; }
-blockquote { font-size: 1.3rem; margin: 12px 0 24px; border-left: 4px solid #ffd21f; padding-left: 14px; }
 #hud { position: fixed; inset: 0; pointer-events: none; }
-#hud header, #threat, #actions { pointer-events: auto; position: absolute; }
-#hud header { top: 10px; left: 10px; right: 10px; max-width: 340px; padding: 10px 14px; border-radius: 12px; background: rgb(18 32 22 / .85); }
-#hud label { display: flex; align-items: center; gap: 8px; }
-meter { flex: 1; height: 14px; }
-#heat { color: #ffb347; font-weight: 700; margin-top: 4px; }
-#actions { bottom: max(10px, env(safe-area-inset-bottom)); left: 10px; right: 10px; display: flex; gap: 8px; justify-content: center; }
-#actions button { flex: 1; max-width: 220px; background: rgb(45 74 52 / .95); }
-#threat { bottom: 100px; left: 50%; translate: -50% 0; width: min(360px, calc(100% - 20px)); text-align: center; padding: 12px; border-radius: 14px; background: rgb(110 30 20 / .93); }
-#warning { font-weight: 700; }
-#countdown { font-size: 1.8rem; }
-progress { width: 100%; margin-bottom: 8px; }
+#hud header { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; align-items: center; gap: 12px; }
+#hud header b, #where { padding: 8px 12px; border-radius: 10px; background: rgb(18 32 22 / .8); }
+#mute { pointer-events: auto; margin-left: auto; padding: 8px 12px; }
+#caption { position: absolute; left: 12px; right: 12px; bottom: max(24px, env(safe-area-inset-bottom)); margin: 0; text-align: center; font-size: 1.15rem; text-shadow: 0 1px 3px #000, 0 0 12px #000; }
+#flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+#flash.on { animation: flash .7s ease-out; }
+@keyframes flash { 0% { opacity: .95; } 25% { opacity: .9; background: #b00000; } 100% { opacity: 0; background: #000; } }
+#end { position: fixed; inset: 0; overflow-y: auto; display: flex; padding: 24px; background: rgb(0 0 0 / .9); animation: darken 1.5s both; }
+@keyframes darken { from { background: transparent; } }
+#ending { margin: auto; max-width: 560px; text-align: center; }
+#ending > * { animation: appear 1.2s both; }
+@keyframes appear { from { opacity: 0; transform: translateY(8px); } }
+#ending h2 { font-size: 2.2rem; color: #ff5a3c; }
+.big { font-size: 1.35rem; font-weight: 700; }
+blockquote { font-size: 1.2rem; margin: 20px 0; font-style: italic; }
+.call { font-size: 1.8rem; font-weight: 800; color: #ffd21f; }
+.small { font-size: .85rem; opacity: .75; }
 #start { position: sticky; bottom: 0; box-shadow: 0 0 0 8px rgb(18 32 22 / .95); }
 /* Celular em pé: a árvore fica em cima e o menu embaixo. */
 @media (max-width: 700px) {

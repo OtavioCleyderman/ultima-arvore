@@ -10,7 +10,7 @@
 
   <main id="menu" class="panel">
     <h1>Última Árvore</h1>
-    <p>Escolha uma árvore. A missão é simples: sobreviver.</p>
+    <p>Escolha uma árvore e um lugar. Depois, apenas assista.</p>
     <div id="species" class="cards"></div>
     <p id="info"></p>
     <h2>Onde você vai viver?</h2>
@@ -20,26 +20,17 @@
 
   <div id="hud" hidden>
     <header>
-      <div><b id="years">0</b> anos · 🌰 <b id="seeds">0</b></div>
-      <label>Vida <meter id="health" min="0" max="100" low="30" high="60" optimum="100"></meter></label>
-      <label>Água <meter id="water" min="0" max="100" low="25" high="50" optimum="100"></meter></label>
-      <div id="heat" hidden>☀️ Onda de calor do El Niño!</div>
+      <b id="clock">06:00</b>
+      <span id="where"></span>
+      <button id="mute" aria-label="Ligar ou desligar o som">🔊</button>
     </header>
-    <section id="threat" hidden>
-      <div role="alert" id="warning"></div>
-      <div id="countdown"></div>
-      <progress id="resistance" max="1" value="0"></progress>
-      <button id="resist" class="primary">RESISTIR! (toque várias vezes)</button>
-      <div id="hopeless" hidden>É grande demais...</div>
-    </section>
-    <nav id="actions"></nav>
+    <p id="caption" aria-live="polite"></p>
   </div>
 
-  <main id="end" class="panel" hidden>
-    <h2 id="cause"></h2>
-    <p id="result"></p>
-    <blockquote id="message"></blockquote>
-    <button id="again" class="primary">Nascer de novo</button>
+  <div id="flash" aria-hidden="true"></div>
+
+  <main id="end" hidden>
+    <div id="ending"></div>
   </main>
 
   <script type="module" src="/src/main.js"></script>
