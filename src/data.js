@@ -94,10 +94,10 @@ export const CAUSES = {
   seca: {
     title: 'Vencida pelo calor.',
     message: 'O céu esquentou, a chuva não veio. Quem aqueceu o mundo não foi ela.',
-    fact: '2024 bateu o recorde de calor: cerca de 1,55 °C acima da era pré-industrial. Com o El Niño atual, a previsão é de um 2027 ainda mais quente.',
-    source: 'Organização Meteorológica Mundial, El Niño',
-    url: 'https://public.wmo.int/media/news/exceptional-el-nino-nears-its-peak-impacts-will-persist-2027',
-    extra: { source: 'OMM, recorde de 2024', url: 'https://wmo.int/media/news/wmo-confirms-2024-warmest-year-record-about-155degc-above-pre-industrial-level' },
+    fact: 'Novembro de 2026 foi o primeiro mês a passar de 2 °C acima da era pré-industrial. E 2027 deve ser ainda mais quente.',
+    source: 'Copernicus',
+    url: 'https://climate.copernicus.eu/copernicus-november-2026-first-month-record-exceed-2degc-above-pre-industrial-levels',
+    extra: { source: 'Organização Meteorológica Mundial', url: 'https://public.wmo.int/media/news/exceptional-el-nino-nears-its-peak-impacts-will-persist-2027' },
   },
 };
 
