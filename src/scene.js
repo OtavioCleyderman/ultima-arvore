@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { ACTORS, mat, mesh, ball, trash, butt, flame, decor } from './actors.js';
+import { ACTORS, mesh, trash, butt, decor } from './actors.js';
 import { PEOPLE } from './story.js';
 import { createSky, createLand } from './environment.js';
 import { createTree, createBurst } from './trees.js';
+import { createDeathFx } from './effects.js';
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const lerp = THREE.MathUtils.lerp;
@@ -27,7 +28,12 @@ export function createScene(canvas) {
   sun.shadow.mapSize.setScalar(phone ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, far: 50 });
   sun.shadow.normalBias = 0.03;
-  scene.add(hemi, sun);
+  // A luz do fogo existe desde o começo (apagada) para não travar na hora.
+  const fireLight = new THREE.PointLight(0xff7a20, 0, 18, 1.6);
+  fireLight.position.set(0, 1.6, 1.4);
+  scene.add(hemi, sun, fireLight);
+  const spark = new THREE.Vector3(2.4, 0, 1.2); // onde um incêndio começaria
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const atmosphere = createSky(scene);
   const sunDir = new THREE.Vector3();
   let land = null;
@@ -94,10 +100,12 @@ export function createScene(canvas) {
       const t = trash();
       t.position.set(walker.model.position.x, 0, walker.z - 0.5);
       world.add(t);
+      spark.copy(t.position);
     } else if (walker.action === 'bituca') {
       const b = butt();
       b.position.set(walker.model.position.x, 0, walker.z - 0.4);
       world.add(b);
+      spark.copy(b.position);
     } else if (walker.model.userData.marks) {
       // X vermelho no tronco: um mau sinal que pode ou não se cumprir.
       for (const r of [0.8, -0.8]) {
@@ -120,7 +128,10 @@ export function createScene(canvas) {
 
   function updateWalkers(dt, time) {
     for (const w of [...walkers]) {
-      w.age += dt;
+      // Depois que o fogo começa, quem está por perto aperta o passo.
+      const fleeing = dying?.cause === 'fogo';
+      w.age += fleeing ? dt * 2.2 : dt;
+      if (fleeing) w.stops = w.age < Math.abs(w.from * w.edge - w.stopX) / 2.6 ? 0 : w.stops;
       const flies = w.model.userData.flies;
       const speed = flies ? 4.5 : 2.6;
       const travel = w.from * w.edge - w.stopX;
@@ -167,27 +178,9 @@ export function createScene(canvas) {
     if (cause === 'motosserra') dying.killer = add(ACTORS.motosserra(), -edge, 0, 0.3);
     if (cause === 'obra') dying.killer = add(ACTORS.obra(), -edge - 1, 0, 0.3);
     if (cause === 'veneno') dying.killer = add(ACTORS.veneno(), -edge, 0, 0.3);
-    if (cause === 'garimpo') {
-      dying.killer = add(ACTORS.garimpo(), -edge - 1, 0, -0.8);
-      for (let i = 0; i < 6; i++) {
-        const mud = add(mesh(new THREE.CircleGeometry(1.1, 9), i % 2 ? 0x6b4a22 : 0x8a7a3a), Math.cos(i) * 2.6, 0.02 + i * 0.002, Math.sin(i) * 2.2);
-        mud.rotation.x = -Math.PI / 2;
-        mud.scale.setScalar(0.01);
-        dying.extras.push(mud);
-      }
-    }
-    if (cause === 'fogo') {
-      for (let i = 0; i < 46; i++) {
-        const r = i < 14 ? 0.7 : 1 + Math.random() * 3.5;
-        const a = Math.random() * Math.PI * 2;
-        const f = add(flame(0.6 + Math.random() * 1.6), Math.cos(a) * r, 0, Math.sin(a) * r * 0.7);
-        f.castShadow = f.receiveShadow = false;
-        f.userData.base = i < 14 ? Math.random() * 4.5 : 0;
-        f.position.y += f.userData.base;
-        f.scale.setScalar(0.01);
-        dying.extras.push(f);
-      }
-    }
+    if (cause === 'garimpo') dying.killer = add(ACTORS.garimpo(), -edge - 1, 0, -0.8);
+    dying.fx = createDeathFx(cause, { tree, spark, phone });
+    world.add(dying.fx.group);
     if (cause === 'seca') {
       for (let i = 0; i < 18; i++) {
         const crack = add(mesh(new THREE.BoxGeometry(1 + Math.random() * 2, 0.02, 0.07), 0x4a3420), Math.random() * 12 - 6, 0.02, Math.random() * 8 - 4);
@@ -231,15 +224,13 @@ export function createScene(canvas) {
       tree.rotation.z = -f * f * (Math.PI / 2 - 0.25);
       tree.position.set(f * 1.2, Math.sin(f * Math.PI) * 1.2 + f * 0.3, 0);
     } else if (d.cause === 'garimpo') {
-      d.extras.forEach((mud, i) => mud.scale.setScalar(clamp01((d.t + STRIKE - i * 0.2) / 2) || 0.01));
       tree.position.y = -after * 2.2;
       tree.rotation.z = after * 0.55;
     } else if (d.cause === 'fogo') {
-      d.extras.forEach((f, i) => {
-        const grow = clamp01((d.t + STRIKE * 0.6 - (i % 10) * 0.08) * 1.4);
-        const die = 1 - clamp01((d.t - 3) / 2) * 0.85;
-        f.scale.set(grow * die || 0.01, grow * die * (1 + Math.sin(time * 17 + i) * 0.25) || 0.01, grow * die || 0.01);
-      });
+      // Céu tomado de fumaça e o clarão tremulando.
+      const k = clamp01((d.t + STRIKE) / 3);
+      sky.lerp(new THREE.Color(0x6e4a3c), dt * 0.7);
+      fireLight.intensity = k * (38 + Math.sin(time * 23) * 9 + Math.sin(time * 37) * 6) * (1 - clamp01((d.t - 3.5) / 3) * 0.8);
     } else if (d.cause === 'seca') {
       d.extras.forEach((c, i) => (c.scale.x = clamp01((d.t + STRIKE - i * 0.05) * 1.2) || 0.01));
       sky.lerp(new THREE.Color(0xe8641e), dt * 1.5);
@@ -248,6 +239,7 @@ export function createScene(canvas) {
 
     // Cor e folhas: cada causa deixa a árvore de um jeito.
     model.die(d.cause, d.t);
+    d.fx.update(d.t, dt, time, (canvas.height / 2) * camera.projectionMatrix.elements[5]);
   }
 
   return {
@@ -262,6 +254,8 @@ export function createScene(canvas) {
       walkers = [];
       dying = null;
       marked = false;
+      fireLight.intensity = 0;
+      spark.set(2.4, 0, 1.2);
       sky.set(place.sky);
       groundColor.set(place.ground);
     },
@@ -300,9 +294,15 @@ export function createScene(canvas) {
       if (dying?.cause === 'fogo') groundColor.lerp(new THREE.Color(0x2a241c), clamp01(dying.t) * dt * 0.8);
       land.update(time, groundColor);
 
-      const shake = dying && dying.t > 0 && dying.t < 0.5 && !matchMedia('(prefers-reduced-motion: reduce)').matches ? (0.5 - dying.t) * 0.7 : 0;
-      camera.position.set((Math.random() - 0.5) * shake, 3 + distance * 0.3 + (Math.random() - 0.5) * shake, distance);
-      camera.lookAt(0, 2.6, 0);
+      const shake = dying && dying.t > 0 && dying.t < 0.5 && !calm.matches ? (0.5 - dying.t) * 0.7 : 0;
+      // No golpe, a câmera se aproxima devagar e acompanha a queda.
+      const near = dying && !calm.matches ? THREE.MathUtils.smoothstep(dying.t, -STRIKE, 2.6) : 0;
+      const falls = dying?.cause === 'motosserra' || dying?.cause === 'obra';
+      const d = distance * (1 - near * (falls ? 0.17 : 0.3));
+      const side = falls ? near * 2 : 0;
+      const jitter = () => (shake ? (Math.random() - 0.5) * shake : 0);
+      camera.position.set(side + jitter(), 3 + d * 0.3 - near * 0.4 + jitter(), d);
+      camera.lookAt(side, 2.6 - near * (falls ? 1 : 0.4), 0);
       renderer.render(scene, camera);
     },
   };

@@ -314,7 +314,7 @@ export function createTree(shape) {
   };
 }
 
-// Folhas arrancadas e poeira no momento da queda, soltas no mundo.
+// Folhas arrancadas no momento da queda, soltas no mundo.
 export function createBurst(tree, rng = Math.random) {
   tree.group.updateMatrixWorld();
   const picks = Array.from({ length: 260 }, () => tree.leaves[Math.floor(rng() * tree.leaves.length)]);
@@ -324,14 +324,7 @@ export function createBurst(tree, rng = Math.random) {
     color: it.color,
   }));
   const chips = foliage(flowerGeometry(), parts.map((p) => ({ p: p.p, q: new THREE.Quaternion(), s: uniform(0.9), color: p.color })), { value: 0 });
-  const dustMat = new THREE.MeshBasicMaterial({ color: 0xcdbb98, transparent: true, opacity: 0, depthWrite: false });
-  const puff = new THREE.IcosahedronGeometry(0.5, 1);
-  const dust = Array.from({ length: 16 }, () => {
-    const m = new THREE.Mesh(puff, dustMat);
-    m.position.set(rng() * 6 - 3, 0.2, rng() * 2 - 1);
-    return m;
-  });
-  const group = new THREE.Group().add(chips, ...dust);
+  const group = new THREE.Group().add(chips);
   const o = new THREE.Object3D();
 
   return {
@@ -348,9 +341,6 @@ export function createBurst(tree, rng = Math.random) {
         chips.setMatrixAt(i, o.matrix);
       });
       chips.instanceMatrix.needsUpdate = true;
-      const k = clamp01((t - 1.4) / 2);
-      dustMat.opacity = k > 0 ? 0.6 * (1 - k) : 0;
-      for (const d of dust) d.scale.setScalar(0.3 + k * 2.6);
     },
   };
 }

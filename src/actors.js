@@ -372,12 +372,6 @@ export function trash() {
 
 export const butt = () => group(box(0.22, 0.05, 0.05, 0xf4f4f4, 0, 0.05, 0), ball(0.05, 0xff5500, 0.13, 0.06, 0));
 
-export function flame(h) {
-  const f = mesh(new THREE.ConeGeometry(h * 0.3, h, 5), Math.random() < 0.5 ? 0xff6a00 : 0xffb000, 0, h / 2, 0);
-  f.material.emissive.set(0x993300);
-  return f;
-}
-
 // Cenário fixo ao fundo, para o lugar ter cara de lugar.
 export function decor(type) {
   const g = new THREE.Group();

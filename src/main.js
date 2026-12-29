@@ -51,7 +51,7 @@ function renderMenu() {
 function start() {
   initSound();
   const story = createStory(species, place);
-  run = { story, time: 0, next: 0, striking: false, hit: false, ending: false };
+  run = { story, time: 0, next: 0, striking: false, hit: false, landed: false, ending: false };
   scene.reset(species.shape, place);
   $('where').textContent = `${species.name} · ${place.name}`;
   $('caption').textContent = 'Um dia comum.';
@@ -106,7 +106,13 @@ function tick(dt) {
     $('flash').classList.add('on');
   }
   // Deixa a morte acontecer, faz um silêncio e só então mostra a mensagem.
-  if (!run.ending && run.time >= story.deathAt + 5) {
+  // O baque do tronco no chão vem depois do golpe.
+  const fall = { motosserra: 2.05, obra: 1.4 }[story.cause];
+  if (!run.landed && fall && run.time >= story.deathAt + fall) {
+    run.landed = true;
+    impact();
+  }
+  if (!run.ending && run.time >= story.deathAt + 6.5) {
     run.ending = true;
     finish();
   }
