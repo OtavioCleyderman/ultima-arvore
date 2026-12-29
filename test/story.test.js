@@ -25,6 +25,10 @@ test('a árvore sempre morre, na hora e do jeito previstos para o local', () => 
         }
         seen.add(story.cause);
       }
+      for (const cause of seen) {
+        const { fact, source, url } = CAUSES[cause];
+        assert.ok(fact && source && url.startsWith('https://'), `sem dado: ${cause}`);
+      }
       assert.equal(seen.size, Object.keys(place.causes).length, `${species.id}/${place.id}`);
     }
   }

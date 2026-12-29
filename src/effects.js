@@ -207,6 +207,15 @@ export function createDeathFx(cause, { tree, spark, phone }) {
   };
 
   const choreography = {
+    correntao(t, dt) {
+      choreography.obra(t, dt);
+      // Poeira e torrões ao longo de toda a corrente.
+      const x = t < 0 ? -20 : Math.min(t * 2.8, 8);
+      if (t > -0.5 && t < 3) {
+        streams[0](60 * scale, dt, () => soft.emit({ p: [x - 0.3, 0.2, rand(-2.8, 2.8)], v: [rand(-0.6, 0.4), rand(0.3, 1.2), 0], life: rand(1.4, 2.4), size: 0.5, grow: 1.5, color: 0xa8855a, alpha: 0.5 }));
+        streams[1](35, dt, () => chips([x, 0.3, rand(-2.8, 2.8)], 1, [0x6b4a30, 0x4a3524, 0x5c7a32], 0.14, [0.5, 2.5], [1, 3], [-1, 1]));
+      }
+    },
     motosserra(t, dt) {
       // Serragem e lascas saindo do corte enquanto a motosserra trabalha.
       if (t > 0 && t < 1.1) {

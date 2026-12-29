@@ -63,6 +63,10 @@ export function chirp() {
 export function strike(cause) {
   if (cause === 'motosserra') for (let i = 0; i < 9; i++) tone('sawtooth', 90 + (i % 2) * 40, 190, 0.28, 0.2, i * 0.2);
   if (cause === 'obra' || cause === 'garimpo') tone('square', 45, 70, 2.4, 0.18);
+  if (cause === 'correntao') {
+    tone('square', 40, 75, 3, 0.2);
+    for (let i = 0; i < 14; i++) noise(0.07, 0.35, 3500 + Math.random() * 2000, i * 0.2); // elos batendo
+  }
   if (cause === 'fogo') for (let i = 0; i < 30; i++) noise(0.12, 0.3, 900 + Math.random() * 3000, i * 0.11);
   if (cause === 'veneno') noise(1.2, 0.2, 700);
   if (cause === 'seca') tone('sine', 180, 900, 1.4, 0.12);

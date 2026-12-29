@@ -333,7 +333,28 @@ function excavator() {
   return g;
 }
 
+// Correntão: dois tratores arrastando uma corrente grossa entre eles.
+// A origem é o meio da corrente; os tratores vão à frente, um de cada lado.
+function correntao() {
+  const tractors = [-2.7, 2.7].map((z) => {
+    const t = bulldozer();
+    t.scale.setScalar(0.85);
+    t.position.set(2.6, 0, z);
+    return t;
+  });
+  const links = Array.from({ length: 34 }, (_, i) => {
+    const k = (i / 33) * 2 - 1;
+    const link = mesh(new THREE.TorusGeometry(0.13, 0.045, 5, 8), 0x3a3d42, 1.9 * k * k, 0.55 + 0.25 * k * k, k * 2.7);
+    link.rotation.set(i % 2 ? Math.PI / 2 : 0, Math.PI / 2 - Math.atan(k * 1.4), 0);
+    return link;
+  });
+  const g = group(...tractors, ...links);
+  g.userData.walk = (t) => tractors.forEach((tractor) => tractor.userData.walk(t));
+  return g;
+}
+
 export const ACTORS = {
+  correntao,
   caminhante: () => person({ shirt: any([0x3d7dca, 0x2a9d8f, 0xe9c46a]), long: Math.random() < 0.5 }),
   descanso: () => person({ shirt: 0x9b59b6, hat: 'palha', long: Math.random() < 0.5 }),
   crianca: () => person({ shirt: 0xff6f61, pants: 0x3b6ea5, scale: 0.68, hat: 'bone', hatColor: 0x2a9d8f }),

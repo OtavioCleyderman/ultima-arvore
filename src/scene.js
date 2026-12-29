@@ -145,10 +145,12 @@ export function createScene(canvas) {
 
   // Quem estava curtindo a árvore reage quando começam a matá-la.
   function react(w, dt, time) {
-    const fire = dying.cause === 'fogo';
+    // Do fogo e do correntão, o jeito é correr.
+    const drag = dying.cause === 'correntao';
+    const fire = dying.cause === 'fogo' || drag;
     const child = w.kind === 'crianca';
     // Sai do caminho da queda (a árvore tomba para a direita); do fogo, foge.
-    const tx = fire ? w.from * (w.edge + 4) : child ? -2.6 : w.model.position.x;
+    const tx = fire ? (drag ? 1 : w.from) * (w.edge + 4) : child ? -2.6 : w.model.position.x;
     const tz = child && !fire ? 2.2 : w.model.position.z;
     const dx = tx - w.model.position.x;
     const dz = tz - w.model.position.z;
@@ -222,14 +224,17 @@ export function createScene(canvas) {
 
   // ---------- Mortes ----------
 
+  // Coloca um objeto novo no cenário.
+  const add = (obj, x, y, z) => {
+    obj.position.set(x, y, z);
+    world.add(shadowed(obj));
+    return obj;
+  };
+
   function startDeath(cause) {
     dying = { cause, t: -STRIKE, extras: [] };
-    const add = (obj, x, y, z) => {
-      obj.position.set(x, y, z);
-      world.add(shadowed(obj));
-      return obj;
-    };
     if (cause === 'motosserra') dying.killer = add(ACTORS.motosserra(), -edge, 0, 0.3);
+    if (cause === 'correntao') dying.killer = add(ACTORS.correntao(), -edge - 5, 0, 0);
     if (cause === 'obra') dying.killer = add(ACTORS.obra(), -edge - 1, 0, 0.3);
     if (cause === 'veneno') dying.killer = add(ACTORS.veneno(), -edge, 0, 0.3);
     if (cause === 'garimpo') dying.killer = add(ACTORS.garimpo(), -edge - 1, 0, -0.8);
@@ -251,7 +256,21 @@ export function createScene(canvas) {
     const approach = clamp01(1 + d.t / STRIKE);
     const after = clamp01(d.t / 3.2); // progresso depois do golpe
 
-    if (d.killer) {
+    if (d.cause === 'correntao') {
+      // Os tratores chegam, atravessam a árvore e seguem sem parar.
+      d.killer.position.x = d.t < 0 ? lerp(-edge - 5, -0.3, approach) : -0.3 + Math.min(d.t * 2.8, edge + 4);
+      d.killer.userData.walk(time);
+      // Depois chega o gado: o lugar virou pasto.
+      if (d.t > 1.6 && !d.cattle) {
+        d.cattle = [[-1.2, 0.9], [-3.8, -0.8], [-2.6, 2.4]].map(([stop, z], i) => ({ stop, model: add(ACTORS.boi(), -edge - i * 1.5, 0, z) }));
+      }
+      for (const cow of d.cattle ?? []) {
+        const moving = cow.model.position.x < cow.stop;
+        if (moving) cow.model.position.x += dt * 2.8;
+        cow.model.userData.walk(time, moving, moving ? null : 'fareja');
+      }
+      groundColor.lerp(new THREE.Color(0x9c7a4c), clamp01(d.t) * dt * 0.8);
+    } else if (d.killer) {
       const stop = { motosserra: -1.5, obra: -1.8, veneno: -0.9, garimpo: -3.6 }[d.cause];
       d.killer.position.x = lerp(-edge, stop, approach) + (d.cause === 'obra' ? clamp01(d.t * 3) * 0.9 : 0);
       d.killer.position.y = d.cause === 'motosserra' && d.t > 0 && d.t < 1.2 ? Math.random() * 0.08 : 0;
@@ -259,7 +278,7 @@ export function createScene(canvas) {
     }
 
     // Quando cai de uma vez, folhas voam e sobe poeira.
-    if (d.t > 0 && !d.burst && (d.cause === 'motosserra' || d.cause === 'obra')) {
+    if (d.t > 0 && !d.burst && ['motosserra', 'obra', 'correntao'].includes(d.cause)) {
       d.burst = createBurst(model);
       world.add(d.burst.group);
       if (d.cause === 'motosserra') {
@@ -273,7 +292,7 @@ export function createScene(canvas) {
     if (d.cause === 'motosserra') {
       const f = clamp01((d.t - 0.5) / 1.6);
       tree.rotation.z = -f * f * (Math.PI / 2 - 0.1);
-    } else if (d.cause === 'obra') {
+    } else if (d.cause === 'obra' || d.cause === 'correntao') {
       const f = clamp01(d.t / 1.4);
       tree.rotation.z = -f * f * (Math.PI / 2 - 0.25);
       tree.position.set(f * 1.2, Math.sin(f * Math.PI) * 1.2 + f * 0.3, 0);
@@ -351,8 +370,8 @@ export function createScene(canvas) {
       const shake = dying && dying.t > 0 && dying.t < 0.5 && !calm.matches ? (0.5 - dying.t) * 0.7 : 0;
       // No golpe, a câmera se aproxima devagar e acompanha a queda.
       const near = dying && !calm.matches ? THREE.MathUtils.smoothstep(dying.t, -STRIKE, 2.6) : 0;
-      const falls = dying?.cause === 'motosserra' || dying?.cause === 'obra';
-      const d = distance * (1 - near * (falls ? 0.17 : 0.3));
+      const falls = ['motosserra', 'obra', 'correntao'].includes(dying?.cause);
+      const d = distance * (1 - near * (dying?.cause === 'correntao' ? 0.04 : falls ? 0.17 : 0.3));
       const side = falls ? near * 2 : 0;
       const jitter = () => (shake ? (Math.random() - 0.5) * shake : 0);
       camera.position.set(side + jitter(), 3 + d * 0.3 - near * 0.4 + jitter(), d);

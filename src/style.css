@@ -29,6 +29,8 @@ button:disabled { opacity: .45; cursor: default; }
 #ending h2 { font-size: 2.2rem; color: #ff5a3c; }
 .big { font-size: 1.35rem; font-weight: 700; }
 blockquote { font-size: 1.2rem; margin: 20px 0; font-style: italic; }
+.fact { border-left: 3px solid #ffd21f; padding-left: 14px; text-align: left; }
+.fact a { display: block; margin-top: 4px; font-size: .8rem; color: #9fd0ff; }
 .call { font-size: 1.8rem; font-weight: 800; color: #ffd21f; }
 .small { font-size: .85rem; opacity: .75; }
 #start { position: sticky; bottom: 0; box-shadow: 0 0 0 8px rgb(18 32 22 / .95); }

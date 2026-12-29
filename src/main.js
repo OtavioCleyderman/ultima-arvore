@@ -66,6 +66,9 @@ function finish() {
     el('p', { textContent: `${years} anos de vida. Segundos para morrer.` }),
     el('p', { className: 'big', textContent: 'Ela não gritou. Não correu. Não pôde se defender.' }),
     el('blockquote', { textContent: CAUSES[cause].message.replace('{anos}', years) }),
+    el('p', { className: 'fact' }, CAUSES[cause].fact,
+      ...[CAUSES[cause], CAUSES[cause].extra].filter(Boolean).map(({ source, url }) =>
+        el('a', { href: url, target: '_blank', rel: 'noopener', textContent: `Fonte: ${source}` }))),
     el('p', { textContent: CLOSINGS[Math.floor(Math.random() * CLOSINGS.length)] }),
     el('p', { className: 'call', textContent: 'Plante. Cuide. Proteja.' }),
     el('p', { className: 'small', textContent: 'Viu desmatamento ou queimada? Denuncie ao Ibama: 0800 061 8080. Fogo agora? Bombeiros: 193.' }),
@@ -107,7 +110,7 @@ function tick(dt) {
   }
   // Deixa a morte acontecer, faz um silêncio e só então mostra a mensagem.
   // O baque do tronco no chão vem depois do golpe.
-  const fall = { motosserra: 2.05, obra: 1.4 }[story.cause];
+  const fall = { motosserra: 2.05, obra: 1.4, correntao: 1.5 }[story.cause];
   if (!run.landed && fall && run.time >= story.deathAt + fall) {
     run.landed = true;
     impact();
