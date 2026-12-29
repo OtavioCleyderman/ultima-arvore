@@ -28,12 +28,7 @@ button:disabled { opacity: .45; cursor: default; }
 #end.all #ending > * { animation-delay: 0s !important; }
 @keyframes appear { from { opacity: 0; transform: translateY(8px); } }
 #ending h2 { font-size: clamp(2rem, 9vw, 3rem); color: #ff5a3c; margin: 0; }
-.where { margin: 4px 0 16px; opacity: .7; }
-.photos { display: grid; gap: 8px; }
-.photos figure { margin: 0; position: relative; }
-.photos canvas { display: block; width: 100%; height: auto; border-radius: 10px; }
-.photos figure:last-child canvas { filter: saturate(.55) contrast(1.05); }
-.photos figcaption { position: absolute; top: 6px; left: 6px; padding: 2px 8px; border-radius: 6px; background: rgb(0 0 0 / .65); font-size: .75rem; font-weight: 700; }
+.where { margin: 4px 0 24px; opacity: .7; }
 .big { font-size: 1.35rem; font-weight: 700; }
 blockquote { font-size: 1.2rem; margin: 20px 0; font-style: italic; }
 .fact { border-radius: 12px; border-left: 4px solid #ffd21f; padding: 12px 14px; background: rgb(255 255 255 / .06); text-align: left; }

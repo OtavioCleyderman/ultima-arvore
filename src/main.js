@@ -77,21 +77,17 @@ function finish() {
   const { title, fact, source, url, extra, cityMessage } = CAUSES[cause];
   const message = (place.decor === 'cidade' && cityMessage) || CAUSES[cause].message;
   const sources = [{ source, url }, extra].filter(Boolean);
-  const before = run.before;
-  const after = scene.snapshot();
-  const photo = (canvas, caption) => el('figure', {}, canvas, el('figcaption', { textContent: caption }));
   const status = el('p', { className: 'small', role: 'status' });
   const share = el('button', { className: 'primary', textContent: 'Compartilhar o que aconteceu' });
   share.onclick = async () => {
     share.disabled = true;
-    const image = buildCard({ before, after, title, years, fact, subtitle: `${species.name} · ${place.name}`, source: sources.map((x) => x.source).join(' e ') });
+    const image = buildCard({ title, years, fact, subtitle: `${species.name} · ${place.name}`, source: sources.map((x) => x.source).join(' e ') });
     status.textContent = await shareCard(image, `Minha árvore viveu ${years} anos e morreu em segundos. Plante. Cuide. Proteja.`);
     share.disabled = false;
   };
   const lines = [
     el('h2', { textContent: title }),
     el('p', { className: 'where', textContent: `${species.name} · ${place.name}` }),
-    el('div', { className: 'photos' }, photo(before, 'De manhã'), photo(after, 'Depois')),
     el('p', { textContent: `${years} anos de vida. Segundos para morrer.` }),
     el('p', { className: 'big', textContent: 'Ela não gritou. Não correu. Não pôde se defender.' }),
     el('blockquote', { textContent: message.replace('{anos}', years) }),
@@ -131,7 +127,6 @@ function tick(dt) {
   }
   if (!run.striking && run.time >= story.deathAt - STRIKE) {
     run.striking = true;
-    run.before = scene.snapshot(); // a última foto dela viva
     $('caption').textContent = '';
     scene.startDeath(story.cause);
     strike(story.cause);
