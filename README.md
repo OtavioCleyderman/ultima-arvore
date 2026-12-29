@@ -1,5 +1,7 @@
 # Última Árvore
 
+**[Jogar agora](https://otaviocleyderman.github.io/ultima-arvore/)**
+
 Jogo de navegador: escolha uma árvore e um lugar, e assista a um dia comum.
 Pessoas e bichos passam. De repente ela morre, e o jogador não pode fazer nada:
 quem protege uma árvore somos nós.
