@@ -8,6 +8,8 @@ import { createDeathFx } from './effects.js';
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const lerp = THREE.MathUtils.lerp;
 
+const CANOPY = 4.3; // altura média da copa, para achar a sombra
+
 // Segundos entre o agressor aparecer e o golpe.
 export const STRIKE = 1.4;
 
@@ -84,15 +86,31 @@ export function createScene(canvas) {
   resize();
 
   function spawn(event) {
-    const { kind, from, lane } = event;
+    const { kind, lane } = event;
+    let { from } = event;
     const model = ACTORS[kind]();
     const action = PEOPLE[kind]?.action ?? ({ passaros: 'pousa', gralha: 'pousa', cachorro: 'fareja' }[kind] ?? 'passa');
-    const stops = { descansa: 4.5, analisa: 3, pousa: 2.5, fareja: 2.2 }[action] ?? 0;
+    let stops = { descansa: 4.5, analisa: 3, pousa: 2.5, fareja: 2.2 }[action] ?? 0;
     // Quem para chega perto do tronco; quem só passa vai na frente ou atrás.
-    const z = stops ? 1.2 : lane < 0.6 ? 1.2 + lane * 3 : -1.5 - (lane - 0.6) * 2;
+    let z = stops ? 1.2 : lane < 0.6 ? 1.2 + lane * 3 : -1.5 - (lane - 0.6) * 2;
+    let stopX = 1.2;
+    if (kind === 'descanso') {
+      // A sombra da copa cai do lado oposto ao sol: é lá que a pessoa senta.
+      const reach = CANOPY / Math.max(sun.position.y, 1);
+      const shadowX = -sun.position.x * reach;
+      if (Math.abs(shadowX) > 0.4) from = Math.sign(shadowX);
+      stopX = THREE.MathUtils.clamp(Math.abs(shadowX), 1.2, 1.8);
+      z = THREE.MathUtils.clamp(-sun.position.z * reach, -2, -1);
+      stops = 9;
+    }
+    if (kind === 'crianca') {
+      z = 1.3;
+      stops = 7;
+    }
     model.rotation.y = from > 0 ? Math.PI : 0;
+    model.position.set(from * edge, 0, z);
     world.add(shadowed(model));
-    walkers.push({ model, kind, action, stops, from, z, edge, stopX: from * 1.2, age: 0, done: false });
+    walkers.push({ model, kind, action, stops, from, z, edge, stopX: from * stopX, age: 0, done: false });
   }
 
   function leave(walker) {
@@ -121,9 +139,30 @@ export function createScene(canvas) {
     if (w.action === 'lixo' && w.done && time - w.doneAt < 0.5) return 'joga';
     if (moving) return null;
     if (w.kind === 'descanso') return 'senta';
-    if (w.kind === 'crianca') return 'brinca';
     if (w.kind === 'empreiteiro') return 'anota';
     return w.action === 'fareja' ? 'fareja' : 'olha';
+  }
+
+  // Quem estava curtindo a árvore reage quando começam a matá-la.
+  function react(w, dt, time) {
+    const fire = dying.cause === 'fogo';
+    const child = w.kind === 'crianca';
+    // Sai do caminho da queda (a árvore tomba para a direita); do fogo, foge.
+    const tx = fire ? w.from * (w.edge + 4) : child ? -2.6 : w.model.position.x;
+    const tz = child && !fire ? 2.2 : w.model.position.z;
+    const dx = tx - w.model.position.x;
+    const dz = tz - w.model.position.z;
+    const far = Math.hypot(dx, dz);
+    const moving = far > 0.08;
+    if (moving) {
+      const step = Math.min(far, (fire ? 5 : 3) * dt);
+      w.model.position.x += (dx / far) * step;
+      w.model.position.z += (dz / far) * step;
+      w.model.rotation.y = Math.atan2(-dz, dx);
+    } else {
+      w.model.rotation.y = Math.atan2(w.model.position.z, -w.model.position.x);
+    }
+    w.model.userData.walk(time * (moving && fire ? 1.8 : 1), moving, moving ? null : child ? 'chora' : 'lamenta');
   }
 
   function updateWalkers(dt, time) {
@@ -131,11 +170,18 @@ export function createScene(canvas) {
       // Depois que o fogo começa, quem está por perto aperta o passo.
       const fleeing = dying?.cause === 'fogo';
       w.age += fleeing ? dt * 2.2 : dt;
-      if (fleeing) w.stops = w.age < Math.abs(w.from * w.edge - w.stopX) / 2.6 ? 0 : w.stops;
+      const onScreen = Math.abs(w.model.position.x) < w.edge - 2;
+      if (dying && onScreen && (w.kind === 'crianca' || w.kind === 'descanso')) {
+        react(w, dt, time);
+        continue;
+      }
+      if (fleeing && !w.model.userData.flies) w.stops = w.age < Math.abs(w.from * w.edge - w.stopX) / 2.6 ? 0 : w.stops;
       const flies = w.model.userData.flies;
       const speed = flies ? 4.5 : 2.6;
       const travel = w.from * w.edge - w.stopX;
       const arrive = Math.abs(travel) / speed;
+      // Pássaros pousados fogem assim que o ataque começa.
+      if (dying && flies && w.stops && w.age > arrive) w.stops = Math.min(w.stops, w.age - arrive);
       let x;
       let moving = true;
       if (w.stops && w.age > arrive && w.age < arrive + w.stops) {
@@ -157,8 +203,16 @@ export function createScene(canvas) {
       // Parado, olha para o tronco (quem descansa vira para a frente).
       const sits = w.kind === 'descanso';
       const toTree = Math.atan2(w.z, -w.stopX);
-      w.model.rotation.y = moving ? (w.from > 0 ? Math.PI : 0) : sits ? -Math.PI / 2 : toTree;
-      w.model.userData.walk?.(time, moving || flies, poseOf(w, moving, time));
+      w.model.rotation.y = moving ? (w.from > 0 ? Math.PI : 0) : sits ? -Math.PI / 2 + Math.sign(w.stopX) * 0.95 : toTree;
+      // A criança dá duas voltas correndo em torno do tronco.
+      const playing = w.kind === 'crianca' && !moving;
+      if (playing) {
+        const radius = Math.hypot(w.stopX, w.z);
+        const angle = Math.atan2(w.z, w.stopX) + ((w.age - arrive) / w.stops) * Math.PI * 4;
+        w.model.position.set(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+        w.model.rotation.y = Math.atan2(-Math.cos(angle), -Math.sin(angle));
+      }
+      w.model.userData.walk?.(playing ? time * 1.6 : time, moving || flies || playing, playing ? 'brinca' : poseOf(w, moving, time));
       if (x * w.from < -w.edge - 2) {
         drop(w.model);
         walkers.splice(walkers.indexOf(w), 1);
@@ -283,7 +337,7 @@ export function createScene(canvas) {
       }
       const dusk = clamp01((day - 0.55) / 0.45);
       // O sol cruza o céu; as sombras acompanham.
-      sun.position.set(lerp(8, -8, clamp01(day)), lerp(12, 7, dusk), 9);
+      sun.position.set(lerp(6, -6, clamp01(day)), lerp(15, 9, dusk), 6);
       sun.color.set(0xfff0d0).lerp(new THREE.Color(0xff9a50), dusk);
       sun.intensity = 2.2 - dusk * 0.6;
       hemi.intensity = 2.1 - dusk * 0.6;

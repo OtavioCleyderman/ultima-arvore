@@ -77,6 +77,7 @@ function person({ shirt, pants = 0x2f3b52, scale = 1, hat, hatColor = 0xe8d8a8, 
   // pose: o que a pessoa está fazendo quando para (ou enquanto passa).
   g.userData.walk = (t, moving, pose) => {
     rig.position.set(0, 0, 0);
+    chest.position.y = 0.84;
     chest.rotation.set(0, 0, 0);
     head.rotation.set(0, 0, 0);
     const step = moving ? t * 7.5 : 0;
@@ -108,8 +109,19 @@ function person({ shirt, pants = 0x2f3b52, scale = 1, hat, hatColor = 0xe8d8a8, 
       reach(1, -0.5, 0.1);
       head.rotation.z = 0.15 + Math.sin(t * 0.8) * 0.08;
     } else if (pose === 'brinca') {
-      rig.position.y = Math.abs(Math.sin(t * 6)) * 0.3;
-      arms.forEach((arm, i) => (arm.root.rotation.x = (i ? -1 : 1) * (2.4 + Math.sin(t * 9) * 0.3)));
+      // Correndo de braços abertos.
+      arms.forEach((arm, i) => (arm.root.rotation.x = (i ? -1 : 1) * 1.2));
+    } else if (pose === 'chora') {
+      chest.rotation.z = -0.2;
+      head.rotation.z = -0.45;
+      chest.position.y = 0.84 + Math.abs(Math.sin(t * 7)) * 0.015; // soluços
+      reach(0, 0.75, 2.2);
+      reach(1, 0.75, 2.2);
+    } else if (pose === 'lamenta') {
+      arms.forEach((arm, i) => (arm.root.rotation.x = (i ? -1 : 1) * 0.5));
+      reach(0, 2.3, 1.7);
+      reach(1, 2.3, 1.7);
+      head.rotation.z = -0.1;
     } else if (pose === 'olha') {
       head.rotation.z = 0.35 + Math.sin(t * 1.3) * 0.18;
     } else if (pose === 'anota') {
