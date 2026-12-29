@@ -19,6 +19,7 @@ npm run build   # gera o site em dist/
 - `src/story.js`: quem passa, quando e como a árvore morre.
 - `src/actors.js`: bichos, pessoas, máquinas e cenário.
 - `src/scene.js`: árvores, movimento e animações de morte (Three.js).
+- `src/trees.js`: as três árvores, folhas caindo e poeira.
 - `src/environment.js`: céu, chão, vegetação e horizonte.
 - `src/sound.js`: efeitos sonoros.
 - `.claude/skills/`: guias de Three.js de terceiros (licenças MIT na pasta).

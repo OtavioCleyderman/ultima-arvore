@@ -19,6 +19,7 @@ function el(tag, props = {}, ...children) {
 
 function show(screen) {
   for (const id of ['menu', 'hud', 'end']) $(id).hidden = id !== screen;
+  scene.setMenuWidth(screen === 'menu' ? $('menu').offsetWidth : 0);
 }
 
 function card(item, selected, onclick, ...children) {
