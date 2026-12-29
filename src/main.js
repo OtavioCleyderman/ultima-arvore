@@ -1,6 +1,6 @@
 import './style.css';
 import { SPECIES, CAUSES, CLOSINGS } from './data.js';
-import { createStory, textFor } from './story.js';
+import { createStory, textFor, newTally, count, vitals, given, lostFields } from './story.js';
 import { createScene, STRIKE } from './scene.js';
 import { buildCard, shareCard } from './share.js';
 import { initSound, toggleMute, chirp, strike, impact } from './sound.js';
@@ -9,6 +9,7 @@ const $ = (id) => document.getElementById(id);
 // A legenda aparece junto com a ação, não quando o visitante entra em cena.
 const scene = createScene($('scene'), (kind) => {
   if (!run || run.striking) return;
+  count(run.tally, kind);
   $('caption').textContent = textFor(kind);
   if (kind === 'passaros' || kind === 'gralha') chirp();
 });
@@ -69,7 +70,8 @@ function start() {
   initSound();
   const story = createStory(species, place, Math.random, lastCause);
   lastCause = story.cause;
-  run = { story, time: 0, next: 0, striking: false, hit: false, landed: false, ending: false };
+  run = { story, time: 0, next: 0, striking: false, hit: false, landed: false, ending: false, tally: newTally() };
+  $('failed').hidden = true;
   scene.reset(species.shape, place);
   $('where').textContent = `${species.name} · ${place.name}`;
   $('caption').textContent = 'Um dia comum.';
@@ -91,12 +93,17 @@ function finish() {
     share.disabled = false;
   };
   const lines = [
+    el('p', { className: 'kicker', textContent: 'Missão fracassada. Você não tinha como vencer.' }),
     el('h2', { textContent: title }),
     el('p', { className: 'where', textContent: `${species.name} · ${place.name}` }),
     el('p', { textContent: `${years} anos de vida. Segundos para morrer.` }),
     el('p', { className: 'big', textContent: 'Ela não gritou. Não correu. Não pôde se defender.' }),
     el('blockquote', { textContent: message.replace('{anos}', years) }),
-    el('p', { className: 'fact' }, fact,
+    el('p', { textContent: given(run.tally) }),
+    el('p', { className: 'fact' },
+      `Enquanto você vivia este dia, o Brasil perdeu, em média, o equivalente a ${lostFields(run.time) === 1 ? '1 campo' : `${lostFields(run.time)} campos`} de futebol de vegetação nativa.`,
+      el('a', { href: CAUSES.motosserra.url, target: '_blank', rel: 'noopener', textContent: 'Conta feita com o total de 2025 do MapBiomas' })),
+    cause !== 'motosserra' && el('p', { className: 'fact' }, fact,
       ...sources.map((x) => el('a', { href: x.url, target: '_blank', rel: 'noopener', textContent: `Fonte: ${x.source}` }))),
     el('p', { textContent: CLOSINGS[Math.floor(Math.random() * CLOSINGS.length)] }),
     el('p', { className: 'call', textContent: 'Plante. Cuide. Proteja.' }),
@@ -104,8 +111,9 @@ function finish() {
       el('button', { textContent: 'Viver outro dia', onclick: backToMenu }), status),
     el('p', { className: 'small', textContent: 'Viu desmatamento ou queimada? Denuncie ao Ibama: 0800 061 8080. Fogo agora? Bombeiros: 193.' }),
   ];
-  lines.forEach((line, i) => (line.style.animationDelay = `${0.4 + i * 1.1}s`));
-  $('ending').replaceChildren(...lines);
+  const shown = lines.filter(Boolean);
+  shown.forEach((line, i) => (line.style.animationDelay = `${0.4 + i * 1.1}s`));
+  $('ending').replaceChildren(...shown);
   $('end').classList.remove('all');
   show('end');
   $('end').scrollTop = 0;
@@ -151,6 +159,14 @@ function tick(dt) {
     run.ending = true;
     finish();
   }
+  // Depois do golpe as barras zeram e vem o aviso.
+  const since = run.time - story.deathAt;
+  $('failed').hidden = since < 2.8;
+  if (since >= 2.8) $('caption').textContent = '';
+  const now = vitals(Math.min(run.time, story.deathAt) / 60, run.tally.dano, Math.max(0, Math.min(1, since / 2)));
+  for (const [id, value] of Object.entries(now)) $(id).firstElementChild.style.transform = `scaleX(${value / 100})`;
+  const { pessoas, passaros, bichos } = run.tally;
+  $('given').textContent = `Na sombra: ${pessoas} · Pássaros: ${passaros} · Bichos: ${bichos}`;
   // O relógio marca das 6h até perto das 18h.
   const day = Math.min(1, run.time / 60);
   const minutes = 360 + Math.floor((Math.min(run.time, story.deathAt) / 60) * 720);

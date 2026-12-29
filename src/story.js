@@ -61,3 +61,48 @@ export function createStory(species, place, rng = Math.random, last) {
 
   return { events, deathAt, cause, years: Math.round(min + rng() * (max - min)) };
 }
+
+// ---------- O "simulador": sinais vitais, o que a árvore deu e a escala real ----------
+
+const clamp = (x) => Math.max(0, Math.min(100, x));
+const HARM = { sujao: 6, fumante: 8, empreiteiro: 3, lenhador: 3 };
+const BIRDS = { passaros: 5, gralha: 2 };
+
+export const newTally = () => ({ pessoas: 0, passaros: 0, bichos: 0, dano: 0 });
+
+// Soma ao balanço do dia o visitante que acabou de agir.
+export function count(tally, kind) {
+  if (kind === 'descanso' || kind === 'crianca') tally.pessoas++;
+  else if (BIRDS[kind]) tally.passaros += BIRDS[kind];
+  else if (ANIMALS[kind]) tally.bichos++;
+  tally.dano += HARM[kind] ?? 0;
+  return tally;
+}
+
+// day: 0 (6h) a 1 (18h). dead: 0 (viva) a 1 (morta).
+export function vitals(day, damage, dead = 0) {
+  const alive = 1 - dead;
+  return {
+    saude: clamp(100 - damage) * alive,
+    agua: clamp(90 - 40 * day) * alive,
+    calor: clamp(30 + 55 * Math.sin(day * Math.PI * 0.75) + 100 * dead),
+  };
+}
+
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+export function given({ pessoas, passaros, bichos }) {
+  const parts = [
+    pessoas && `deu sombra a ${plural(pessoas, 'pessoa', 'pessoas')}`,
+    passaros && `abrigou ${plural(passaros, 'pássaro', 'pássaros')}`,
+    bichos && `recebeu ${plural(bichos, 'visita de bicho', 'visitas de bichos')}`,
+  ].filter(Boolean);
+  if (!parts.length) return 'Hoje ninguém chegou a aproveitar a sua sombra. Amanhã, ninguém mais vai poder.';
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} e ${parts.at(-1)}` : parts[0];
+  return `Hoje você ${list}. Amanhã, não vai dar nada.`;
+}
+
+// Média de 2025 (MapBiomas): 984.794 hectares no ano. Campo de futebol: 0,714 ha.
+const FIELDS_PER_MINUTE = 984794 / (365 * 24 * 60) / 0.714;
+
+export const lostFields = (seconds) => Math.max(1, Math.round((seconds / 60) * FIELDS_PER_MINUTE));
