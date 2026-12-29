@@ -12,9 +12,9 @@ export const SPECIES = [
     years: [40, 90],
     info: 'Perde as folhas no fim do inverno e se cobre de flores amarelas. Aparece na Mata Atlântica e no Sul e Sudeste do Brasil, e é muito plantado em cidades.',
     places: [
-      { id: 'calcada', name: 'Calçada de uma cidade', desc: 'Concreto por todo lado e pouco espaço para as raízes.', decor: 'cidade', animals: ['cachorro'], ground: 0x8d8d8d, sky: 0xbfd7e6, causes: { motosserra: 4, obra: 3, veneno: 3, fogo: 1, seca: 2 } },
-      { id: 'mata', name: 'Mata Atlântica', desc: 'Sombra, chuva e vizinhas. Mas a floresta encolhe.', decor: 'floresta', animals: ['capivara', 'macaco', 'anta'], ground: 0x3f7a3a, sky: 0x9fd4e8, causes: { correntao: 5, motosserra: 3, fogo: 2, obra: 2 } },
-      { id: 'pasto', name: 'Sozinho no meio do pasto', desc: 'Muito sol, nenhum vizinho.', decor: 'pasto', animals: ['boi', 'seriema'], ground: 0xa8a04a, sky: 0xf2d9a0, causes: { correntao: 4, fogo: 4, veneno: 2, seca: 2, motosserra: 1 } },
+      { id: 'calcada', name: 'Calçada de uma cidade', desc: 'Concreto por todo lado e pouco espaço para as raízes.', decor: 'cidade', animals: ['cachorro'], ground: 0x8d8d8d, sky: 0xbfd7e6, causes: { motosserra: 10, obra: 4, veneno: 3, fogo: 2, seca: 1 } },
+      { id: 'mata', name: 'Mata Atlântica', desc: 'Sombra, chuva e vizinhas. Mas a floresta encolhe.', decor: 'floresta', animals: ['capivara', 'macaco', 'anta'], ground: 0x3f7a3a, sky: 0x9fd4e8, causes: { correntao: 8, fogo: 6, motosserra: 4, obra: 2 } },
+      { id: 'pasto', name: 'Sozinho no meio do pasto', desc: 'Muito sol, nenhum vizinho.', decor: 'pasto', animals: ['boi', 'seriema'], ground: 0xa8a04a, sky: 0xf2d9a0, causes: { correntao: 8, fogo: 8, motosserra: 2, veneno: 1, seca: 1 } },
     ],
   },
   {
@@ -25,9 +25,9 @@ export const SPECIES = [
     years: [120, 300],
     info: 'O pinheiro-do-paraná, dono do pinhão. Vive em regiões frias e altas do Sul e Sudeste, pode chegar a 50 m e é considerada criticamente em perigo pela IUCN.',
     places: [
-      { id: 'serra', name: 'Serra Gaúcha', desc: 'Frio, neblina e turismo crescendo.', decor: 'floresta', animals: ['gralha', 'cachorro'], ground: 0x4d7c46, sky: 0xc9d6dd, causes: { obra: 4, motosserra: 3, correntao: 2, fogo: 1, veneno: 1 } },
-      { id: 'planalto', name: 'Planalto do Paraná', desc: 'Lavoura avançando por todos os lados.', decor: 'pasto', animals: ['boi', 'seriema'], ground: 0x7d8f3c, sky: 0xbcd9ee, causes: { correntao: 5, motosserra: 2, veneno: 2, fogo: 2, seca: 1 } },
-      { id: 'mantiqueira', name: 'Serra da Mantiqueira', desc: 'Altitude, ar fresco e inverno seco.', decor: 'floresta', animals: ['gralha', 'anta'], ground: 0x6a8a4a, sky: 0xaecbeb, causes: { fogo: 5, correntao: 3, obra: 2, motosserra: 1, seca: 1 } },
+      { id: 'serra', name: 'Serra Gaúcha', desc: 'Frio, neblina e turismo crescendo.', decor: 'floresta', animals: ['gralha', 'cachorro'], ground: 0x4d7c46, sky: 0xc9d6dd, causes: { motosserra: 7, obra: 6, correntao: 4, fogo: 2, veneno: 1 } },
+      { id: 'planalto', name: 'Planalto do Paraná', desc: 'Lavoura avançando por todos os lados.', decor: 'pasto', animals: ['boi', 'seriema'], ground: 0x7d8f3c, sky: 0xbcd9ee, causes: { correntao: 8, fogo: 5, motosserra: 4, veneno: 2, seca: 1 } },
+      { id: 'mantiqueira', name: 'Serra da Mantiqueira', desc: 'Altitude, ar fresco e inverno seco.', decor: 'floresta', animals: ['gralha', 'anta'], ground: 0x6a8a4a, sky: 0xaecbeb, causes: { fogo: 9, correntao: 6, obra: 3, motosserra: 2, seca: 1 } },
     ],
   },
   {
@@ -38,9 +38,9 @@ export const SPECIES = [
     years: [50, 100],
     info: 'Palmeira que gosta de pé molhado. Onde há buriti costuma haver água: veredas do Cerrado e áreas alagadas da Amazônia.',
     places: [
-      { id: 'vereda', name: 'Vereda no Cerrado', desc: 'Um oásis cercado de capim seco.', decor: 'cerrado', animals: ['tamandua', 'seriema'], ground: 0xb59a4c, sky: 0xf0cf96, causes: { correntao: 5, fogo: 4, seca: 2, obra: 1 } },
-      { id: 'varzea', name: 'Várzea amazônica', desc: 'Água de sobra, por enquanto.', decor: 'floresta', animals: ['capivara', 'macaco'], ground: 0x2f6b4f, sky: 0x9ccbd6, causes: { correntao: 4, fogo: 3, garimpo: 3, motosserra: 2 } },
-      { id: 'praca', name: 'Praça de uma capital', desc: 'Plantado para enfeitar, longe de qualquer vereda.', decor: 'cidade', animals: ['cachorro'], ground: 0x9a948a, sky: 0xc4d4df, causes: { obra: 4, motosserra: 3, veneno: 2, seca: 2, fogo: 1 } },
+      { id: 'vereda', name: 'Vereda no Cerrado', desc: 'Um oásis cercado de capim seco.', decor: 'cerrado', animals: ['tamandua', 'seriema'], ground: 0xb59a4c, sky: 0xf0cf96, causes: { correntao: 9, fogo: 9, obra: 1, seca: 1 } },
+      { id: 'varzea', name: 'Várzea amazônica', desc: 'Água de sobra, por enquanto.', decor: 'floresta', animals: ['capivara', 'macaco'], ground: 0x2f6b4f, sky: 0x9ccbd6, causes: { correntao: 6, fogo: 6, garimpo: 5, motosserra: 3 } },
+      { id: 'praca', name: 'Praça de uma capital', desc: 'Plantado para enfeitar, longe de qualquer vereda.', decor: 'cidade', animals: ['cachorro'], ground: 0x9a948a, sky: 0xc4d4df, causes: { motosserra: 8, obra: 6, veneno: 3, fogo: 2, seca: 1 } },
     ],
   },
 ];
@@ -58,6 +58,7 @@ export const CAUSES = {
   motosserra: {
     title: 'Derrubada.',
     message: 'Ela levou {anos} anos para ficar desse tamanho. A motosserra precisou de segundos.',
+    cityMessage: 'Sujava a calçada, tapava a vista, as raízes incomodavam. {anos} anos de sombra acabaram em segundos.',
     fact: 'Só em 2025, o Brasil perdeu quase 1 milhão de hectares de vegetação nativa.',
     source: 'MapBiomas',
     url: 'https://brasil.mapbiomas.org/desmatamento-no-brasil-fica-abaixo-de-1-milhao-de-hectares-em-2025/',
@@ -93,9 +94,10 @@ export const CAUSES = {
   seca: {
     title: 'Vencida pelo calor.',
     message: 'O céu esquentou, a chuva não veio. Quem aqueceu o mundo não foi ela.',
-    fact: '2024 foi o primeiro ano inteiro cerca de 1,5 °C mais quente que antes da era industrial.',
-    source: 'Organização Meteorológica Mundial',
-    url: 'https://wmo.int/media/news/wmo-confirms-2024-warmest-year-record-about-155degc-above-pre-industrial-level',
+    fact: '2024 bateu o recorde de calor: cerca de 1,55 °C acima da era pré-industrial. Com o El Niño atual, a previsão é de um 2027 ainda mais quente.',
+    source: 'Organização Meteorológica Mundial, El Niño',
+    url: 'https://public.wmo.int/media/news/exceptional-el-nino-nears-its-peak-impacts-will-persist-2027',
+    extra: { source: 'OMM, recorde de 2024', url: 'https://wmo.int/media/news/wmo-confirms-2024-warmest-year-record-about-155degc-above-pre-industrial-level' },
   },
 };
 

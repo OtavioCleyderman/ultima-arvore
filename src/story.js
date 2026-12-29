@@ -40,10 +40,12 @@ export function pickWeighted(weights, rng) {
   return entries.at(-1)[0];
 }
 
-export function createStory(species, place, rng = Math.random) {
+// last: a morte anterior, que não se repete logo em seguida.
+export function createStory(species, place, rng = Math.random, last) {
   const pick = (list) => list[Math.floor(rng() * list.length)];
   const deathAt = MIN_DEATH + rng() * (MAX_DEATH - MIN_DEATH);
-  const cause = pickWeighted(place.causes, rng);
+  const causes = Object.entries(place.causes).filter(([key]) => key !== last);
+  const cause = pickWeighted(Object.fromEntries(causes), rng);
   const [min, max] = species.years;
 
   // Baralho de visitantes: todos aparecem antes de alguém repetir, para que

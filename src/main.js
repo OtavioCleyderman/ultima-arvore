@@ -11,6 +11,7 @@ const scene = createScene($('scene'));
 let species = SPECIES[0];
 let place = species.places[0];
 let run = null; // o dia em andamento
+let lastCause;
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -61,7 +62,8 @@ function renderMenu() {
 
 function start() {
   initSound();
-  const story = createStory(species, place);
+  const story = createStory(species, place, Math.random, lastCause);
+  lastCause = story.cause;
   run = { story, time: 0, next: 0, striking: false, hit: false, landed: false, ending: false };
   scene.reset(species.shape, place);
   $('where').textContent = `${species.name} · ${place.name}`;
@@ -72,7 +74,8 @@ function start() {
 // Frases do final, reveladas uma a uma.
 function finish() {
   const { cause, years } = run.story;
-  const { title, message, fact, source, url, extra } = CAUSES[cause];
+  const { title, fact, source, url, extra, cityMessage } = CAUSES[cause];
+  const message = (place.decor === 'cidade' && cityMessage) || CAUSES[cause].message;
   const sources = [{ source, url }, extra].filter(Boolean);
   const before = run.before;
   const after = scene.snapshot();

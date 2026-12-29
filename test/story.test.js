@@ -29,6 +29,7 @@ test('a árvore sempre morre, na hora e do jeito previstos para o local', () => 
         const { fact, source, url } = CAUSES[cause];
         assert.ok(fact && source && url.startsWith('https://'), `sem dado: ${cause}`);
       }
+      for (const last of seen) assert.notEqual(createStory(species, place, seeded(42), last).cause, last);
       assert.equal(seen.size, Object.keys(place.causes).length, `${species.id}/${place.id}`);
     }
   }
