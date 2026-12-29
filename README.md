@@ -20,6 +20,7 @@ npm run build   # gera o site em dist/
 - `src/actors.js`: bichos, pessoas, máquinas e cenário.
 - `src/scene.js`: árvores, movimento e animações de morte (Three.js).
 - `src/trees.js`: as três árvores, folhas caindo e poeira.
+- `src/share.js`: a imagem do resultado, para compartilhar ou salvar.
 - `src/effects.js`: fogo, fumaça, lascas, lama e poeira das mortes.
 - `src/environment.js`: céu, chão, vegetação e horizonte.
 - `src/sound.js`: efeitos sonoros.

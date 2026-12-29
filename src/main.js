@@ -2,6 +2,7 @@ import './style.css';
 import { SPECIES, CAUSES, CLOSINGS } from './data.js';
 import { createStory, textFor } from './story.js';
 import { createScene, STRIKE } from './scene.js';
+import { buildCard, shareCard } from './share.js';
 import { initSound, toggleMute, chirp, strike, impact } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
@@ -22,6 +23,14 @@ function show(screen) {
   scene.setMenuWidth(screen === 'menu' ? $('menu').offsetWidth : 0);
 }
 
+// Silhuetas das árvores no menu.
+const ICONS = {
+  ipe: '<path d="M22 46h4V30l8-7-2-2-6 5v-6h-4v9l-6-5-2 2 8 8z" fill="#9a7350"/><g fill="#ffd21f"><circle cx="24" cy="12" r="10"/><circle cx="13" cy="19" r="8"/><circle cx="35" cy="19" r="8"/></g>',
+  araucaria: '<path d="M22 46h4V14h-4z" fill="#9a7350"/><g stroke="#4fa866" stroke-width="3" fill="none" stroke-linecap="round"><path d="M6 14q4 8 18 8t18-8M11 9q3 6 13 6t13-6M17 4q2 4 7 4t7-4"/></g>',
+  palmeira: '<path d="M22 46h5l-1-28h-3z" fill="#9a7350"/><g stroke="#6fbf4a" stroke-width="3" fill="none" stroke-linecap="round"><path d="M24 17Q14 4 4 14M24 17Q34 4 44 14M24 17Q18 2 10 4M24 17Q30 2 38 4M24 17V3M24 17Q12 14 9 26M24 17q12-3 15 9"/></g>',
+};
+const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
+
 function card(item, selected, onclick, ...children) {
   return el('button', { className: 'card', ariaPressed: String(item === selected), onclick }, ...children);
 }
@@ -33,7 +42,8 @@ function renderMenu() {
         species = s;
         place = s.places[0];
         renderMenu();
-      }, el('strong', { textContent: s.name }), el('em', { textContent: s.latin })),
+      }, el('span', { className: 'icon', innerHTML: `<svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[s.shape]}</svg>` }),
+        el('strong', { textContent: s.name }), el('em', { textContent: s.latin })),
     ),
   );
   $('info').textContent = species.info;
@@ -42,7 +52,8 @@ function renderMenu() {
       card(p, place, () => {
         place = p;
         renderMenu();
-      }, el('strong', { textContent: p.name }), el('span', { textContent: p.desc })),
+      }, el('i', { className: 'swatch', style: `background: linear-gradient(${hex(p.sky)} 55%, ${hex(p.ground)} 55%)` }),
+        el('strong', { textContent: p.name }), el('span', { textContent: p.desc })),
     ),
   );
   scene.reset(species.shape, place);
@@ -61,23 +72,43 @@ function start() {
 // Frases do final, reveladas uma a uma.
 function finish() {
   const { cause, years } = run.story;
+  const { title, message, fact, source, url, extra } = CAUSES[cause];
+  const sources = [{ source, url }, extra].filter(Boolean);
+  const before = run.before;
+  const after = scene.snapshot();
+  const photo = (canvas, caption) => el('figure', {}, canvas, el('figcaption', { textContent: caption }));
+  const status = el('p', { className: 'small', role: 'status' });
+  const share = el('button', { className: 'primary', textContent: 'Compartilhar o que aconteceu' });
+  share.onclick = async () => {
+    share.disabled = true;
+    const image = buildCard({ before, after, title, years, fact, subtitle: `${species.name} · ${place.name}`, source: sources.map((x) => x.source).join(' e ') });
+    status.textContent = await shareCard(image, `Minha árvore viveu ${years} anos e morreu em segundos. Plante. Cuide. Proteja.`);
+    share.disabled = false;
+  };
   const lines = [
-    el('h2', { textContent: CAUSES[cause].title }),
+    el('h2', { textContent: title }),
+    el('p', { className: 'where', textContent: `${species.name} · ${place.name}` }),
+    el('div', { className: 'photos' }, photo(before, 'De manhã'), photo(after, 'Depois')),
     el('p', { textContent: `${years} anos de vida. Segundos para morrer.` }),
     el('p', { className: 'big', textContent: 'Ela não gritou. Não correu. Não pôde se defender.' }),
-    el('blockquote', { textContent: CAUSES[cause].message.replace('{anos}', years) }),
-    el('p', { className: 'fact' }, CAUSES[cause].fact,
-      ...[CAUSES[cause], CAUSES[cause].extra].filter(Boolean).map(({ source, url }) =>
-        el('a', { href: url, target: '_blank', rel: 'noopener', textContent: `Fonte: ${source}` }))),
+    el('blockquote', { textContent: message.replace('{anos}', years) }),
+    el('p', { className: 'fact' }, fact,
+      ...sources.map((x) => el('a', { href: x.url, target: '_blank', rel: 'noopener', textContent: `Fonte: ${x.source}` }))),
     el('p', { textContent: CLOSINGS[Math.floor(Math.random() * CLOSINGS.length)] }),
     el('p', { className: 'call', textContent: 'Plante. Cuide. Proteja.' }),
+    el('div', { className: 'actions' }, share,
+      el('button', { textContent: 'Viver outro dia', onclick: backToMenu }), status),
     el('p', { className: 'small', textContent: 'Viu desmatamento ou queimada? Denuncie ao Ibama: 0800 061 8080. Fogo agora? Bombeiros: 193.' }),
-    el('button', { className: 'primary', textContent: 'Viver outro dia', onclick: backToMenu }),
   ];
-  lines.forEach((line, i) => (line.style.animationDelay = `${0.4 + i * 1.3}s`));
+  lines.forEach((line, i) => (line.style.animationDelay = `${0.4 + i * 1.1}s`));
   $('ending').replaceChildren(...lines);
+  $('end').classList.remove('all');
   show('end');
+  $('end').scrollTop = 0;
 }
+
+// Um toque mostra o final inteiro, para quem não quer esperar.
+$('end').addEventListener('click', () => $('end').classList.add('all'));
 
 function backToMenu() {
   run = null;
@@ -97,6 +128,7 @@ function tick(dt) {
   }
   if (!run.striking && run.time >= story.deathAt - STRIKE) {
     run.striking = true;
+    run.before = scene.snapshot(); // a última foto dela viva
     $('caption').textContent = '';
     scene.startDeath(story.cause);
     strike(story.cause);

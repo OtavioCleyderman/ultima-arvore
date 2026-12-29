@@ -341,6 +341,26 @@ export function createScene(canvas) {
       }
     },
     startDeath,
+    // Foto do momento, recortada em volta da árvore.
+    // O enquadramento é próprio, para sair igual em qualquer tela.
+    snapshot() {
+      const ratio = renderer.getPixelRatio();
+      renderer.setPixelRatio(1);
+      renderer.setSize(960, 420, false);
+      camera.clearViewOffset();
+      camera.aspect = 960 / 420;
+      camera.updateProjectionMatrix();
+      camera.position.set(0.6, 5.7, 9.6);
+      camera.lookAt(0.6, 2.7, 0);
+      // As partículas mudam de tamanho junto com a foto.
+      dying?.fx.update(dying.t, 0, 0, (420 / 2) * camera.projectionMatrix.elements[5]);
+      renderer.render(scene, camera);
+      const photo = Object.assign(document.createElement('canvas'), { width: 960, height: 420 });
+      photo.getContext('2d').drawImage(renderer.domElement, 0, 0);
+      renderer.setPixelRatio(ratio);
+      resize();
+      return photo;
+    },
     setMenuWidth(width) {
       menuWidth = width;
       resize();

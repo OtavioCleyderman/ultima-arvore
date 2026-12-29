@@ -208,15 +208,17 @@ const tapir = () => {
 };
 
 const zebu = () => {
-  const color = 0xe6e0d3;
+  // Pelagens de gado: marrom, preto e o branco do nelore.
+  const color = any([0x8a4f2a, 0x8a4f2a, 0x3a302b, 0xd8d0c0]);
   const g = quadruped({
     color, legH: 0.52, legR: 0.085, rx: 0.72, ry: 0.4, rz: 0.32, neck: [0.68, 1.22],
-    head: [tilt(orb(0.3, 0.17, 0.16, color, 0.18, -0.02, 0), -0.5), orb(0.09, 0.09, 0.11, 0x4a423c, 0.4, -0.16, 0),
+    head: [tilt(orb(0.3, 0.17, 0.16, color, 0.18, -0.02, 0), -0.5), orb(0.13, 0.11, 0.13, 0x2e2824, 0.42, -0.17, 0),
       ...eyes(0.25, 0.07, 0.14, 0.035), ...ears(0.03, 0.04, 0.24, 0.07, 0.16, 0xc9bfae, -1.2),
-      ...[-1, 1].map((s) => tilt(cone(0.045, 0.24, 0x8a7a5a, 0.07, 0.22, s * 0.11), 0, s * 0.5))],
+      ...[-1, 1].map((s) => tilt(cone(0.06, 0.46, 0xf1e6c8, 0.05, 0.27, s * 0.2), 0, s * 0.95))],
     tail: [capsule(0.025, 0.6, color, -0.05, -0.34, 0), orb(0.06, 0.12, 0.06, 0x3a322c, -0.05, -0.72, 0)],
   });
-  g.add(orb(0.24, 0.2, 0.2, color, 0.3, 1.27, 0));
+  // Cupim nas costas e barbela no pescoço.
+  g.add(orb(0.24, 0.2, 0.2, color, 0.3, 1.27, 0), tilt(orb(0.3, 0.2, 0.06, color, 0.62, 0.86, 0), 0.7));
   return g;
 };
 
