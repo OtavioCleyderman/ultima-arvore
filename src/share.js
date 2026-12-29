@@ -51,7 +51,9 @@ export async function shareCard(card, text) {
   const file = new File([blob], filename, { type: 'image/png' });
   if (navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], text });
+      // No site, o convite leva o link do jogo junto.
+      const link = window.claude ? '' : `\n${location.origin}${location.pathname}`;
+      await navigator.share({ files: [file], text: text + link });
       return 'Compartilhado.';
     } catch (error) {
       if (error.name === 'AbortError') return '';

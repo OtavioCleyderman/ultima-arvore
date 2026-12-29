@@ -25,3 +25,10 @@ npm run build   # gera o site em dist/
 - `src/environment.js`: céu, chão, vegetação e horizonte.
 - `src/sound.js`: efeitos sonoros.
 - `.claude/skills/`: guias de Three.js de terceiros (licenças MIT na pasta).
+
+## Publicação
+
+O site fica em https://otaviocleyderman.github.io/ultima-arvore/ e é publicado pelo arquivo
+`.github/workflows/publicar.yml` a cada envio para a branch principal, desde que o
+repositório seja público e o GitHub Pages use a fonte "GitHub Actions"
+(Settings → Pages).
