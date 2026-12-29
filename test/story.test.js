@@ -42,6 +42,7 @@ test('o balanço do dia soma o que a árvore deu e as barras zeram na morte', ()
   assert.equal(given(tally), 'Hoje você deu sombra a 2 pessoas, abrigou 7 pássaros e recebeu 1 visita de bicho. Amanhã, não vai dar nada.');
   assert.match(given(newTally()), /ninguém/);
   assert.equal(vitals(0.5, tally.dano).saude, 94);
-  assert.deepEqual(vitals(0.5, 0, 1), { saude: 0, agua: 0, calor: 100 });
+  assert.deepEqual(vitals(0.5, 0, 1), { saude: 0, agua: 0, calor: 100, chao: 51 });
+  assert.equal(vitals(0.5, 0).chao, 33);
   assert.equal(lostFields(60), 3);
 });

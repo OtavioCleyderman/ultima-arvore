@@ -158,7 +158,8 @@ function tuftGeometry() {
   return g;
 }
 
-export function createLand(place) {
+// empty: quanto do verde ao fundo já se perdeu (0 a 0.9).
+export function createLand(place, empty = 0) {
   const rng = seeded(place.id);
   const group = new THREE.Group();
   const wind = { value: 0 };
@@ -197,7 +198,9 @@ export function createLand(place) {
     };
     // Tons claros e azulados ao fundo, para a árvore principal se destacar.
     for (const color of [0x6a9a7a, 0x7fae86, 0x5d8a74]) {
-      group.add(scatter(new THREE.IcosahedronGeometry(1, 0), mat(color), 110, rng, far));
+      const woods = scatter(new THREE.IcosahedronGeometry(1, 0), mat(color), 110, rng, far);
+      woods.count = Math.round(110 * (1 - empty)); // o resto continua no mesmo lugar
+      group.add(woods);
     }
   } else if (city) {
     for (let i = 0; i < 46; i++) {
@@ -218,7 +221,8 @@ export function createLand(place) {
       const x = rng() * 90 - 45;
       const z = -14 - rng() * 26;
       const y = height(x, z);
-      group.add(ball(0.5 + rng() * 0.7, place.decor === 'cerrado' ? 0x7d7a34 : 0x55732f, x, y + 0.6, z));
+      const bush = ball(0.5 + rng() * 0.7, place.decor === 'cerrado' ? 0x7d7a34 : 0x55732f, x, y + 0.6, z);
+      if (i % 10 >= Math.round(empty * 10)) group.add(bush);
     }
   }
 

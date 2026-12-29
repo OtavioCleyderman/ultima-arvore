@@ -31,6 +31,13 @@ button:disabled { opacity: .45; cursor: default; }
 #failed { position: absolute; left: 0; right: 0; bottom: 14%; margin: 0; text-align: center; font-size: 1.1rem; text-shadow: 0 2px 4px #000, 0 0 16px #000; animation: appear .6s both; }
 #failed strong { display: block; font-size: clamp(1.6rem, 8vw, 2.6rem); color: #ff5a3c; text-transform: uppercase; }
 .kicker { margin: 0 0 8px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; opacity: .85; }
+#thermo { margin: 6px 0 0; }
+#thermo strong { font-size: 1.05rem; white-space: nowrap; }
+#thermo.hot strong { color: #ff5a3c; }
+#lost { margin: 0 0 16px; padding: 10px 12px; border-radius: 10px; border: 1px solid #ff5a3c; }
+#lost-stumps { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+#lost-stumps i { width: 18px; height: 14px; border-radius: 2px 2px 4px 4px; background: linear-gradient(#e0b878 35%, #6b5240 35%); }
+#forget { padding: 4px 10px; font-size: .75rem; }
 #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 #flash.on { animation: flash .7s ease-out; }
 @keyframes flash { 0% { opacity: .95; } 25% { opacity: .9; background: #b00000; } 100% { opacity: 0; background: #000; } }

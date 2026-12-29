@@ -23,6 +23,11 @@
       <h1>Última <span>Árvore</span></h1>
       <p>Simulador de árvore</p>
     </header>
+    <section id="lost" hidden>
+      <b id="lost-count"></b>
+      <div id="lost-stumps" aria-hidden="true"></div>
+      <button id="forget">Zerar contagem</button>
+    </section>
     <h2>Quem você vai ser?</h2>
     <div id="species" class="cards"></div>
     <p id="info"></p>
@@ -42,6 +47,7 @@
       <div>Saúde <span class="bar" id="saude"><i></i></span></div>
       <div>Água <span class="bar" id="agua"><i></i></span></div>
       <div>Calor <span class="bar" id="calor"><i></i></span></div>
+      <p id="thermo">🌡️ <span id="thermo-label">Chão:</span> <strong id="degrees">26 °C</strong></p>
       <p id="given"></p>
     </section>
     <p id="failed" role="status" hidden><strong>Missão fracassada</strong>Você não tinha como vencer.</p>

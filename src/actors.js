@@ -408,11 +408,27 @@ export function trash() {
 export const butt = () => group(box(0.22, 0.05, 0.05, 0xf4f4f4, 0, 0.05, 0), ball(0.05, 0xff5500, 0.13, 0.06, 0));
 
 // Cenário fixo ao fundo, para o lugar ter cara de lugar.
-export function decor(type) {
+// Um toco para cada árvore perdida, espalhados em volta, longe do tronco.
+export function stumps(n) {
+  const g = new THREE.Group();
+  for (let i = 0; i < Math.min(n, 40); i++) {
+    const side = i % 2 ? 1 : -1;
+    const x = side * (2.6 + ((i * 1.7) % 5.5));
+    const z = 0.6 - ((i * 1.3) % 4.2);
+    g.add(cyl(0.3, 0.36, 0.4, 0x6b5240, x, 0.2, z), cyl(0.29, 0.29, 0.03, 0xe0b878, x, 0.41, z));
+  }
+  return g;
+}
+
+export function decor(type, empty = 0) {
   const g = new THREE.Group();
   const spot = (i, n) => [(i / (n - 1)) * 17 - 8.5 + (i % 3) * 0.3, -3.5 - (i % 3) * 1.3];
+  const gone = Math.round(empty * 11);
+  const order = [5, 1, 8, 3, 10, 0, 6, 2, 9, 4, 7]; // quem some primeiro
   for (let i = 0; i < 11; i++) {
     const [x, z] = spot(i, 11);
+    // Os prédios ficam; o verde vai embora.
+    if (type !== 'cidade' && order.indexOf(i) < gone) continue;
     if (type === 'cidade') {
       const h = 1.6 + (i % 4) * 0.7;
       g.add(box(0.95, h, 0.9, [0xb8b2a7, 0x9aa7b5, 0xc7a58b][i % 3], x, h / 2, z - 1));

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ACTORS, mesh, trash, butt, decor } from './actors.js';
+import { ACTORS, mesh, trash, butt, decor, stumps } from './actors.js';
 import { PEOPLE } from './story.js';
 import { createSky, createLand } from './environment.js';
 import { createTree, createBurst } from './trees.js';
@@ -318,13 +318,13 @@ export function createScene(canvas, onMoment = () => {}) {
   }
 
   return {
-    reset(shape, place) {
+    reset(shape, place, lost = 0, empty = 0) {
       drop(world);
       world = new THREE.Group();
       model = createTree(shape);
       tree = model.group;
-      land = createLand(place);
-      world.add(tree, shadowed(decor(place.decor)), land.group);
+      land = createLand(place, empty);
+      world.add(tree, shadowed(decor(place.decor, empty)), shadowed(stumps(lost)), land.group);
       scene.add(world);
       walkers = [];
       dying = null;

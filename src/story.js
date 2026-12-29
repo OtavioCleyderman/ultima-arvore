@@ -86,6 +86,8 @@ export function vitals(day, damage, dead = 0) {
     saude: clamp(100 - damage) * alive,
     agua: clamp(90 - 40 * day) * alive,
     calor: clamp(30 + 55 * Math.sin(day * Math.PI * 0.75) + 100 * dead),
+    // Temperatura do chão, ilustrativa: sem a sombra, sobe 18 °C (a EPA cita de 11 a 25 °C).
+    chao: Math.round(26 + 8 * Math.sin(day * Math.PI * 0.75) + 18 * dead),
   };
 }
 

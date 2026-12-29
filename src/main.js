@@ -3,6 +3,7 @@ import { SPECIES, CAUSES, CLOSINGS } from './data.js';
 import { createStory, textFor, newTally, count, vitals, given, lostFields } from './story.js';
 import { createScene, STRIKE } from './scene.js';
 import { buildCard, shareCard } from './share.js';
+import { lost, loseTree, forget, emptiness } from './forest.js';
 import { initSound, toggleMute, chirp, strike, impact } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
@@ -63,8 +64,23 @@ function renderMenu() {
         el('strong', { textContent: p.name }), el('span', { textContent: p.desc })),
     ),
   );
-  scene.reset(species.shape, place);
+  const n = lost();
+  $('lost').hidden = !n;
+  $('lost-count').textContent = `Sua floresta perdida: ${n} ${n === 1 ? 'árvore' : 'árvores'}`;
+  $('lost-stumps').replaceChildren(...Array.from({ length: Math.min(n, 30) }, () => el('i')));
+  resetScene();
 }
+
+// A paisagem fica mais vazia a cada árvore perdida.
+function resetScene() {
+  const n = lost();
+  scene.reset(species.shape, place, n, emptiness(n));
+}
+
+$('forget').onclick = () => {
+  forget();
+  renderMenu();
+};
 
 function start() {
   initSound();
@@ -72,7 +88,7 @@ function start() {
   lastCause = story.cause;
   run = { story, time: 0, next: 0, striking: false, hit: false, landed: false, ending: false, tally: newTally() };
   $('failed').hidden = true;
-  scene.reset(species.shape, place);
+  resetScene();
   $('where').textContent = `${species.name} · ${place.name}`;
   $('caption').textContent = 'Um dia comum.';
   show('hud');
@@ -100,6 +116,9 @@ function finish() {
     el('p', { className: 'big', textContent: 'Ela não gritou. Não correu. Não pôde se defender.' }),
     el('blockquote', { textContent: message.replace('{anos}', years) }),
     el('p', { textContent: given(run.tally) }),
+    el('p', { className: 'fact' }, 'Sem você, o chão aqui esquenta: na sombra, uma superfície pode ficar de 11 a 25 °C mais fria do que no sol.',
+      el('a', { href: 'https://19january2021snapshot.epa.gov/heatislands/using-trees-and-vegetation-reduce-heat-islands_.html', target: '_blank', rel: 'noopener', textContent: 'Fonte: EPA, agência ambiental dos EUA (página arquivada)' })),
+    lost() > 1 && el('p', { className: 'kicker', textContent: `Sua floresta já perdeu ${lost()} árvores.` }),
     el('p', { className: 'fact' },
       `Enquanto você vivia este dia, o Brasil perdeu, em média, o equivalente a ${lostFields(run.time) === 1 ? '1 campo' : `${lostFields(run.time)} campos`} de futebol de vegetação nativa.`,
       el('a', { href: CAUSES.motosserra.url, target: '_blank', rel: 'noopener', textContent: 'Conta feita com o total de 2025 do MapBiomas' })),
@@ -143,6 +162,7 @@ function tick(dt) {
   }
   if (!run.hit && run.time >= story.deathAt) {
     run.hit = true;
+    loseTree();
     impact();
     $('flash').classList.remove('on');
     void $('flash').offsetWidth; // reinicia a animação
@@ -164,7 +184,10 @@ function tick(dt) {
   $('failed').hidden = since < 2.8;
   if (since >= 2.8) $('caption').textContent = '';
   const now = vitals(Math.min(run.time, story.deathAt) / 60, run.tally.dano, Math.max(0, Math.min(1, since / 2)));
-  for (const [id, value] of Object.entries(now)) $(id).firstElementChild.style.transform = `scaleX(${value / 100})`;
+  for (const id of ['saude', 'agua', 'calor']) $(id).firstElementChild.style.transform = `scaleX(${now[id] / 100})`;
+  $('degrees').textContent = `${now.chao} °C`;
+  $('thermo-label').textContent = since > 0 ? 'Sem sombra:' : 'Chão:';
+  $('thermo').classList.toggle('hot', since > 0);
   const { pessoas, passaros, bichos } = run.tally;
   $('given').textContent = `Na sombra: ${pessoas} · Pássaros: ${passaros} · Bichos: ${bichos}`;
   // O relógio marca das 6h até perto das 18h.
