@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ACTORS, mat, mesh, ball, trash, butt, flame, decor } from './actors.js';
 import { PEOPLE } from './story.js';
+import { createSky, createLand } from './environment.js';
 
 // Cilindro ligando dois pontos (tronco e galhos).
 function limb(a, b, r0, r1, color) {
@@ -66,7 +67,6 @@ const SHAPES = {
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const lerp = THREE.MathUtils.lerp;
-const EDGE = 8.5;
 
 // Segundos entre o agressor aparecer e o golpe.
 export const STRIKE = 1.4;
@@ -74,15 +74,33 @@ export const STRIKE = 1.4;
 export function createScene(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMappingExposure = 1.08;
+  renderer.toneMapping = THREE.NeutralToneMapping;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x9fd4e8);
-  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x556644, 1.6);
-  const sun = new THREE.DirectionalLight(0xfff0d0, 1.6);
-  sun.position.set(5, 10, 6);
-  const ground = mesh(new THREE.CylinderGeometry(9, 9, 0.6, 28), 0x3f7a3a, 0, -0.3, 0);
-  scene.add(hemi, sun, ground);
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
+  const hemi = new THREE.HemisphereLight(0xe8f4ff, 0x9a9070, 2.1);
+  const sun = new THREE.DirectionalLight(0xfff0d0, 2.2);
+  sun.castShadow = true;
+  const phone = Math.min(screen.width, screen.height) < 700;
+  sun.shadow.mapSize.setScalar(phone ? 1024 : 2048);
+  Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, far: 50 });
+  sun.shadow.normalBias = 0.03;
+  scene.add(hemi, sun);
+  const atmosphere = createSky(scene);
+  const sunDir = new THREE.Vector3();
+  let land = null;
+  let edge = 9; // onde os visitantes entram e saem: sempre fora da tela
+
+  // Faz um modelo projetar e receber sombra.
+  const shadowed = (obj) => {
+    obj.traverse((o) => {
+      if (o.isMesh && !o.isInstancedMesh) o.castShadow = o.receiveShadow = true;
+    });
+    return obj;
+  };
 
   let world = new THREE.Group();
   let tree = new THREE.Group();
@@ -110,6 +128,7 @@ export function createScene(canvas) {
     // Em telas estreitas (celular em pé) a câmera recua para a cena caber.
     distance = 15 * Math.max(1, 0.85 / camera.aspect);
     camera.updateProjectionMatrix();
+    edge = distance * Math.tan(THREE.MathUtils.degToRad(22.5)) * camera.aspect + 2;
   }
   new ResizeObserver(resize).observe(canvas);
   resize();
@@ -122,8 +141,8 @@ export function createScene(canvas) {
     // Quem para chega perto do tronco; quem só passa vai na frente ou atrás.
     const z = stops ? 1.2 : lane < 0.6 ? 1.2 + lane * 3 : -1.5 - (lane - 0.6) * 2;
     model.rotation.y = from > 0 ? Math.PI : 0;
-    world.add(model);
-    walkers.push({ model, action, stops, from, z, stopX: from * 1.2, age: 0, done: false });
+    world.add(shadowed(model));
+    walkers.push({ model, action, stops, from, z, edge, stopX: from * 1.2, age: 0, done: false });
   }
 
   function leave(walker) {
@@ -150,7 +169,7 @@ export function createScene(canvas) {
       w.age += dt;
       const flies = w.model.userData.flies;
       const speed = flies ? 4.5 : 2.6;
-      const travel = w.from * EDGE - w.stopX;
+      const travel = w.from * w.edge - w.stopX;
       const arrive = Math.abs(travel) / speed;
       let x;
       let moving = true;
@@ -159,7 +178,7 @@ export function createScene(canvas) {
         moving = false;
       } else {
         const walked = w.stops && w.age >= arrive + w.stops ? w.age - w.stops : w.age;
-        x = w.from * EDGE - w.from * speed * walked;
+        x = w.from * w.edge - w.from * speed * walked;
       }
       // Lixo e bituca caem quando a pessoa passa pelo meio; os outros marcam ao parar.
       const trigger = w.stops ? !moving : x * w.from < 1.5;
@@ -170,7 +189,7 @@ export function createScene(canvas) {
       const y = flies ? (moving ? 5.2 + Math.sin(time * 2) * 0.3 : 4.9) : 0;
       w.model.position.set(x, y, flies && !moving ? 1.9 : w.z);
       w.model.userData.walk?.(time, moving || flies);
-      if (x * w.from < -EDGE - 2) {
+      if (x * w.from < -w.edge - 2) {
         drop(w.model);
         walkers.splice(walkers.indexOf(w), 1);
       }
@@ -186,14 +205,14 @@ export function createScene(canvas) {
     });
     const add = (obj, x, y, z) => {
       obj.position.set(x, y, z);
-      world.add(obj);
+      world.add(shadowed(obj));
       return obj;
     };
-    if (cause === 'motosserra') dying.killer = add(ACTORS.motosserra(), -EDGE, 0, 0.3);
-    if (cause === 'obra') dying.killer = add(ACTORS.obra(), -EDGE - 1, 0, 0.3);
-    if (cause === 'veneno') dying.killer = add(ACTORS.veneno(), -EDGE, 0, 0.3);
+    if (cause === 'motosserra') dying.killer = add(ACTORS.motosserra(), -edge, 0, 0.3);
+    if (cause === 'obra') dying.killer = add(ACTORS.obra(), -edge - 1, 0, 0.3);
+    if (cause === 'veneno') dying.killer = add(ACTORS.veneno(), -edge, 0, 0.3);
     if (cause === 'garimpo') {
-      dying.killer = add(ACTORS.garimpo(), -EDGE - 1, 0, -0.8);
+      dying.killer = add(ACTORS.garimpo(), -edge - 1, 0, -0.8);
       for (let i = 0; i < 6; i++) {
         const mud = add(mesh(new THREE.CircleGeometry(1.1, 9), i % 2 ? 0x6b4a22 : 0x8a7a3a), Math.cos(i) * 2.6, 0.02 + i * 0.002, Math.sin(i) * 2.2);
         mud.rotation.x = -Math.PI / 2;
@@ -206,6 +225,7 @@ export function createScene(canvas) {
         const r = i < 14 ? 0.7 : 1 + Math.random() * 3.5;
         const a = Math.random() * Math.PI * 2;
         const f = add(flame(0.6 + Math.random() * 1.6), Math.cos(a) * r, 0, Math.sin(a) * r * 0.7);
+        f.castShadow = f.receiveShadow = false;
         f.userData.base = i < 14 ? Math.random() * 4.5 : 0;
         f.position.y += f.userData.base;
         f.scale.setScalar(0.01);
@@ -230,7 +250,7 @@ export function createScene(canvas) {
 
     if (d.killer) {
       const stop = { motosserra: -1.5, obra: -1.8, veneno: -0.9, garimpo: -3.6 }[d.cause];
-      d.killer.position.x = lerp(-EDGE, stop, approach) + (d.cause === 'obra' ? clamp01(d.t * 3) * 0.9 : 0);
+      d.killer.position.x = lerp(-edge, stop, approach) + (d.cause === 'obra' ? clamp01(d.t * 3) * 0.9 : 0);
       d.killer.position.y = d.cause === 'motosserra' && d.t > 0 && d.t < 1.2 ? Math.random() * 0.08 : 0;
       d.killer.userData.walk?.(time, approach < 1);
     }
@@ -277,7 +297,8 @@ export function createScene(canvas) {
       world = new THREE.Group();
       tree = new THREE.Group();
       SHAPES[shape](tree);
-      world.add(tree, decor(place.decor));
+      land = createLand(place);
+      world.add(shadowed(tree), shadowed(decor(place.decor)), land.group);
       scene.add(world);
       walkers = [];
       dying = null;
@@ -303,10 +324,17 @@ export function createScene(canvas) {
         tree.rotation.y = Math.sin(time * 0.15) * 0.3;
       }
       const dusk = clamp01((day - 0.55) / 0.45);
-      scene.background.copy(sky).lerp(new THREE.Color(0xe59a6a), dusk * 0.6);
-      ground.material.color.copy(groundColor);
-      sun.position.x = lerp(7, -7, clamp01(day));
-      hemi.intensity = 1.6 - dusk * 0.4;
+      // O sol cruza o céu; as sombras acompanham.
+      sun.position.set(lerp(8, -8, clamp01(day)), lerp(12, 7, dusk), 9);
+      sun.color.set(0xfff0d0).lerp(new THREE.Color(0xff9a50), dusk);
+      sun.intensity = 2.2 - dusk * 0.6;
+      hemi.intensity = 2.1 - dusk * 0.6;
+      // No céu o sol aparece ao fundo, do mesmo lado de onde vem a luz.
+      sunDir.set(lerp(0.45, -0.45, clamp01(day)), lerp(0.2, 0.05, dusk), -1).normalize();
+      atmosphere.update(sky, dusk, sunDir, dt);
+      // Depois do fogo o chão fica chamuscado.
+      if (dying?.cause === 'fogo') groundColor.lerp(new THREE.Color(0x2a241c), clamp01(dying.t) * dt * 0.8);
+      land.update(time, groundColor);
 
       const shake = dying && dying.t > 0 && dying.t < 0.5 && !matchMedia('(prefers-reduced-motion: reduce)').matches ? (0.5 - dying.t) * 0.7 : 0;
       camera.position.set((Math.random() - 0.5) * shake, 3 + distance * 0.3 + (Math.random() - 0.5) * shake, distance);

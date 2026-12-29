@@ -138,7 +138,7 @@ export function flame(h) {
 // Cenário fixo ao fundo, para o lugar ter cara de lugar.
 export function decor(type) {
   const g = new THREE.Group();
-  const spot = (i, n) => [(i / (n - 1)) * 13 - 6.5 + (i % 3) * 0.3, -3.5 - (i % 3) * 1.3];
+  const spot = (i, n) => [(i / (n - 1)) * 17 - 8.5 + (i % 3) * 0.3, -3.5 - (i % 3) * 1.3];
   for (let i = 0; i < 11; i++) {
     const [x, z] = spot(i, 11);
     if (type === 'cidade') {
@@ -147,12 +147,12 @@ export function decor(type) {
       for (let y = 0.5; y < h - 0.3; y += 0.6) g.add(box(0.6, 0.25, 0.05, 0x5a6b7d, x, y, z - 0.53));
     } else if (type === 'floresta') {
       const h = 0.8 + (i % 4) * 0.3;
-      g.add(cyl(0.14, 0.1, h, 0x5a4030, x, h / 2, z), ball(0.65 + (i % 3) * 0.2, [0x2f6b35, 0x3d7d3a, 0x27562e][i % 3], x, h + 0.4, z));
+      const back = z - 3.5;
+      g.add(cyl(0.14, 0.1, h, 0x6b5545, x, h / 2, back), ball(0.65 + (i % 3) * 0.2, [0x5c9460, 0x6ea568, 0x4f8458][i % 3], x, h + 0.4, back));
     } else {
       g.add(ball(0.25 + (i % 3) * 0.12, type === 'cerrado' ? 0x8a7a30 : 0x6f8f35, x, 0.15, z));
       if (type === 'pasto') g.add(box(0.08, 0.6, 0.08, 0x6b4a30, x + 0.5, 0.3, -2.8), box(1.3, 0.05, 0.04, 0x6b4a30, x + 0.5, 0.5, -2.8));
     }
   }
-  if (type === 'cidade') g.add(box(16, 0.04, 1.4, 0x3a3a3a, 0, 0.02, 3.4));
   return g;
 }
