@@ -13,7 +13,8 @@ const CANOPY = 4.3; // altura média da copa, para achar a sombra
 // Segundos entre o agressor aparecer e o golpe.
 export const STRIKE = 1.4;
 
-export function createScene(canvas) {
+// onMoment(kind): avisa quando o visitante chega a fazer o que veio fazer.
+export function createScene(canvas, onMoment = () => {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -199,6 +200,7 @@ export function createScene(canvas) {
         w.done = true;
         w.doneAt = time;
         leave(w);
+        onMoment(w.kind);
       }
       const y = flies ? (moving ? 5.2 + Math.sin(time * 2) * 0.3 : 4.9) : 0;
       w.model.position.set(x, y, flies && !moving ? 1.9 : w.z);

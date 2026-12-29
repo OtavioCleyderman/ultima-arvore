@@ -6,7 +6,12 @@ import { buildCard, shareCard } from './share.js';
 import { initSound, toggleMute, chirp, strike, impact } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
-const scene = createScene($('scene'));
+// A legenda aparece junto com a ação, não quando o visitante entra em cena.
+const scene = createScene($('scene'), (kind) => {
+  if (!run || run.striking) return;
+  $('caption').textContent = textFor(kind);
+  if (kind === 'passaros' || kind === 'gralha') chirp();
+});
 
 let species = SPECIES[0];
 let place = species.places[0];
@@ -120,10 +125,7 @@ function tick(dt) {
   run.time += dt;
 
   while (run.next < story.events.length && story.events[run.next].time <= run.time) {
-    const event = story.events[run.next++];
-    scene.spawn(event);
-    $('caption').textContent = textFor(event.kind);
-    if (event.kind === 'passaros' || event.kind === 'gralha') chirp();
+    scene.spawn(story.events[run.next++]);
   }
   if (!run.striking && run.time >= story.deathAt - STRIKE) {
     run.striking = true;
