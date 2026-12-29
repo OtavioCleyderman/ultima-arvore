@@ -80,13 +80,13 @@ export function createScene(canvas) {
   function spawn(event) {
     const { kind, from, lane } = event;
     const model = ACTORS[kind]();
-    const action = PEOPLE[kind]?.action ?? (kind === 'passaros' || kind === 'gralha' ? 'pousa' : 'passa');
-    const stops = { descansa: 3.5, analisa: 2.8, pousa: 2.5 }[action] ?? 0;
+    const action = PEOPLE[kind]?.action ?? ({ passaros: 'pousa', gralha: 'pousa', cachorro: 'fareja' }[kind] ?? 'passa');
+    const stops = { descansa: 4.5, analisa: 3, pousa: 2.5, fareja: 2.2 }[action] ?? 0;
     // Quem para chega perto do tronco; quem só passa vai na frente ou atrás.
     const z = stops ? 1.2 : lane < 0.6 ? 1.2 + lane * 3 : -1.5 - (lane - 0.6) * 2;
     model.rotation.y = from > 0 ? Math.PI : 0;
     world.add(shadowed(model));
-    walkers.push({ model, action, stops, from, z, edge, stopX: from * 1.2, age: 0, done: false });
+    walkers.push({ model, kind, action, stops, from, z, edge, stopX: from * 1.2, age: 0, done: false });
   }
 
   function leave(walker) {
@@ -106,6 +106,16 @@ export function createScene(canvas) {
         tree.add(bar);
       }
     }
+  }
+
+  function poseOf(w, moving, time) {
+    if (w.kind === 'fumante') return 'fuma';
+    if (w.action === 'lixo' && w.done && time - w.doneAt < 0.5) return 'joga';
+    if (moving) return null;
+    if (w.kind === 'descanso') return 'senta';
+    if (w.kind === 'crianca') return 'brinca';
+    if (w.kind === 'empreiteiro') return 'anota';
+    return w.action === 'fareja' ? 'fareja' : 'olha';
   }
 
   function updateWalkers(dt, time) {
@@ -128,11 +138,16 @@ export function createScene(canvas) {
       const trigger = w.stops ? !moving : x * w.from < 1.5;
       if (trigger && !w.done) {
         w.done = true;
+        w.doneAt = time;
         leave(w);
       }
       const y = flies ? (moving ? 5.2 + Math.sin(time * 2) * 0.3 : 4.9) : 0;
       w.model.position.set(x, y, flies && !moving ? 1.9 : w.z);
-      w.model.userData.walk?.(time, moving || flies);
+      // Parado, olha para o tronco (quem descansa vira para a frente).
+      const sits = w.kind === 'descanso';
+      const toTree = Math.atan2(w.z, -w.stopX);
+      w.model.rotation.y = moving ? (w.from > 0 ? Math.PI : 0) : sits ? -Math.PI / 2 : toTree;
+      w.model.userData.walk?.(time, moving || flies, poseOf(w, moving, time));
       if (x * w.from < -w.edge - 2) {
         drop(w.model);
         walkers.splice(walkers.indexOf(w), 1);
@@ -193,7 +208,7 @@ export function createScene(canvas) {
       const stop = { motosserra: -1.5, obra: -1.8, veneno: -0.9, garimpo: -3.6 }[d.cause];
       d.killer.position.x = lerp(-edge, stop, approach) + (d.cause === 'obra' ? clamp01(d.t * 3) * 0.9 : 0);
       d.killer.position.y = d.cause === 'motosserra' && d.t > 0 && d.t < 1.2 ? Math.random() * 0.08 : 0;
-      d.killer.userData.walk?.(time, approach < 1);
+      d.killer.userData.walk?.(time, approach < 1, approach < 1 ? null : { motosserra: 'serra', veneno: 'despeja' }[d.cause]);
     }
 
     // Quando cai de uma vez, folhas voam e sobe poeira.
